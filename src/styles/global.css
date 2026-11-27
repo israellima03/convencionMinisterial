@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* ============================================
+   Tema de la 44° Convención Ministerial
+   Colores sacados del escudo de la IDP
+   ============================================ */
+@theme {
+  /* --- Colores --- */
+  --color-rojo: #E30613;          /* llamas del escudo */
+  --color-rojo-oscuro: #B80924;
+  --color-indigo: #2A1F5C;        /* títulos y barras */
+  --color-indigo-oscuro: #1C1238; /* footer y panel */
+  --color-azul: #2E2D78;          /* solo portada */
+  --color-azul-profundo: #14215D; /* solo portada */
+  --color-oro: #FFD111;           /* estrella y corona */
+  --color-crema: #FAF7F5;         /* fondos suaves */
+
+  /* --- Tipografías --- */
+  --font-titulo: "Montserrat", sans-serif;     /* títulos de sección */
+  --font-display: "Anton", sans-serif;         /* TESTIFIQUEMOS */
+  --font-condensada: "Oswald", sans-serif;     /* encabezados de días */
+  --font-cuerpo: "Inter", sans-serif;          /* texto normal */
+  --font-versiculo: "Playfair Display", serif; /* versículo */
+}
+
+/* Estilos base de toda la página */
+html {
+  scroll-behavior: smooth; /* para que "Ver programa" baje suave */
+}
+
+body {
+  font-family: var(--font-cuerpo);
+  color: #111111;
+}
