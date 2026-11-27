@@ -1,0 +1,72 @@
+---
+---
+
+<section
+  id="inicio"
+  class="relative min-h-screen flex items-center justify-center overflow-hidden"
+>
+  <!-- Capa 1: foto de fondo -->
+  <img
+    src="/img/fondo.png"
+    alt=""
+    aria-hidden="true"
+    class="absolute inset-0 w-full h-full object-cover"
+  />
+
+  <!-- Capa 2: capa de color para que el texto se lea -->
+  <div
+    class="absolute inset-0 bg-linear-to-b from-azul-profundo/85 via-azul/70 to-azul-profundo/95"
+  ></div>
+
+  <!-- Capa 3: contenido -->
+  <div class="relative z-10 w-full max-w-[1400px] mx-auto flex flex-col items-center gap-6 text-center px-6 pt-24">
+    <p class="font-condensada uppercase tracking-[0.3em] text-white text-sm">
+      44° Convención Ministerial
+    </p>
+
+    <!-- Barritas de Bolivia -->
+    <div class="flex gap-1.5" aria-hidden="true">
+      <span class="h-1.5 w-8 rounded-full bg-[#DF0A12]"></span>
+      <span class="h-1.5 w-8 rounded-full bg-[#FBEF04]"></span>
+      <span class="h-1.5 w-8 rounded-full bg-[#01983E]"></span>
+    </div>
+
+    <!-- Fila: escudo · título · logo -->
+    <div class="flex flex-wrap lg:flex-nowrap items-center justify-center gap-x-10 gap-y-6">
+
+      <!-- Escudo (izquierda), un poco más arriba que el título -->
+      <img
+        src="/img/escudoidpo.png"
+        alt="Escudo de la Iglesia de Dios de la Profecía"
+        class="order-1 h-24 md:h-28 lg:h-32 xl:h-36 w-auto drop-shadow-2xl lg:-translate-y-30"
+      />
+
+      <!-- Título (centro) -->
+      <h1 class="order-3 lg:order-2 basis-full lg:basis-auto font-display text-oro text-6xl md:text-8xl xl:text-9xl uppercase leading-none drop-shadow-2xl">
+        Testifiquemos
+      </h1>
+
+      <!-- Logo Testifiquemos (derecha), un poco más arriba que el título -->
+      <img
+        src="/img/logoTestifiquemos.png"
+        alt="Logo Testifiquemos"
+        class="order-2 lg:order-3 h-20 md:h-24 lg:h-28 xl:h-32 w-auto drop-shadow-2xl lg:-translate-y-30"
+      />
+    </div>
+
+    <p class="font-versiculo italic text-white/90 text-lg md:text-xl max-w-2xl">
+      "Vosotros sois mis testigos, dice Jehová" — Isaías 43:10
+    </p>
+
+    <p class="text-white/80 text-sm border border-white/25 rounded-full px-5 py-2 backdrop-blur-sm">
+      1 al 3 de Diciembre 2026 · Agua Viva de la Roca, Vinto – Cochabamba
+    </p>
+
+    <a
+      href="#programa"
+      class="bg-oro hover:bg-white text-indigo font-titulo font-bold px-8 py-3 rounded-full transition"
+    >
+      Ver programa
+    </a>
+  </div>
+</section>

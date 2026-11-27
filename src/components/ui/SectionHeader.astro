@@ -1,0 +1,32 @@
+---
+interface Props {
+  etiqueta: string;      // obligatorio
+  titulo: string;        // obligatorio
+  subtitulo?: string;    // opcional (por el "?")
+  oscuro?: boolean;      // true si la sección tiene fondo oscuro
+}
+
+const { etiqueta, titulo, subtitulo, oscuro = false } = Astro.props;
+---
+
+<header class="text-center max-w-2xl mx-auto mb-12">
+  <p class:list={[
+    "font-condensada uppercase tracking-[0.3em] text-xs mb-3",
+    oscuro ? "text-oro" : "text-rojo",
+  ]}>
+    {etiqueta}
+  </p>
+
+  <h2 class:list={[
+    "font-titulo font-black text-3xl md:text-5xl",
+    oscuro ? "text-white" : "text-indigo",
+  ]}>
+    {titulo}
+  </h2>
+
+  {subtitulo && (
+    <p class:list={["mt-4", oscuro ? "text-white/80" : "text-gray-600"]}>
+      {subtitulo}
+    </p>
+  )}
+</header>

@@ -1,0 +1,22 @@
+---
+import { enlaces } from "../../data/navegacion";
+---
+
+<header class="absolute top-0 inset-x-0 z-50">
+  <nav class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-center">
+
+    <!-- Enlaces del menú (solo en pantallas grandes) -->
+    <ul class="hidden lg:flex items-center gap-8">
+      {enlaces.map((enlace) => (
+        <li>
+          <a
+            href={enlace.href}
+            class="text-white/85 hover:text-oro text-sm font-medium transition"
+          >
+            {enlace.texto}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</header>

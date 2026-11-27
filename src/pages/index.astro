@@ -1,23 +1,28 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import Navbar from "../components/landing/Navbar.astro";
+import Hero from "../components/landing/Hero.astro";
+import Invitacion from "../components/landing/Invitacion.astro";
+import Pilares from "../components/landing/Pilares.astro";
+import Programa from "../components/landing/Programa.astro";
+import Expositores from "../components/landing/Expositores.astro";
+import Informes from "../components/landing/Informes.astro";
+import Comisiones from "../components/landing/Comisiones.astro";
+import Ubicacion from "../components/landing/Ubicacion.astro";
+import Footer from "../components/landing/Footer.astro";
 ---
 
 <Layout>
-  <main class="min-h-screen bg-gradient-to-b from-azul to-azul-profundo flex flex-col items-center justify-center gap-6 text-center px-6">
-    <p class="font-condensada uppercase tracking-[0.3em] text-white text-sm">
-      44° Convención Ministerial
-    </p>
-
-    <h1 class="font-display text-oro text-7xl md:text-9xl uppercase">
-      Testifiquemos
-    </h1>
-
-    <p class="font-versiculo italic text-white/85 text-lg max-w-xl">
-      "Vosotros sois mis testigos, dice Jehová" — Isaías 43:10
-    </p>
-
-    <a href="#programa" class="bg-oro hover:bg-white text-indigo font-titulo font-bold px-8 py-3 rounded-full transition">
-      Ver programa
-    </a>
+  <Navbar />
+  <main>
+    <Hero />
+    <Invitacion />
+    <Pilares />
+    <Programa />
+    <Expositores />
+    <Informes />
+    <Comisiones />
+    <Ubicacion />
   </main>
+  <Footer />
 </Layout>
