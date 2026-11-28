@@ -7,7 +7,7 @@ export type EnlaceNav = {
 export const enlaces: EnlaceNav[] = [
   { texto: "Inicio", href: "#inicio" },
   { texto: "Invitación", href: "#invitacion" },
-  { texto: "Pilares", href: "#pilares" },
+  { texto: "Ejes", href: "#ejes" },
   { texto: "Programa", href: "#programa" },
   { texto: "Expositores", href: "#expositores" },
   { texto: "Informes", href: "#informes" },

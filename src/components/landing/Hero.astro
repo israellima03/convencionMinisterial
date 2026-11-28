@@ -1,17 +1,26 @@
 ---
+import { Image } from "astro:assets";
+import fondo from "../../assets/img/fondo.png"
 ---
 
 <section
   id="inicio"
   class="relative min-h-screen flex items-center justify-center overflow-hidden"
 >
-  <!-- Capa 1: foto de fondo -->
-  <img
-    src="/img/fondo.png"
+
+  <!-- Capa 1: foto de fondo (optimizada por Astro) -->
+  <Image
+    src={fondo}
     alt=""
     aria-hidden="true"
+    widths={[768, 1280, 1920]}
+    sizes="100vw"
+    loading="eager"
+    fetchpriority="high"
     class="absolute inset-0 w-full h-full object-cover"
   />
+   
+
 
   <!-- Capa 2: capa de color para que el texto se lea -->
   <div
