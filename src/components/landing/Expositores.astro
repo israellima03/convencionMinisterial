@@ -1,20 +1,13 @@
 ---
 import SectionHeader from "../ui/SectionHeader.astro";
-import { expositores, eventos, materiales } from "../../data/expositores";
+import { obtenerEventos } from "../../lib/consultas";
 import { formatearFecha, formatearTamano, iniciales } from "../../lib/formato";
 
-// 1) Unir cada evento con su expositor y sus materiales
-const eventosCompletos = eventos
-  .map((evento) => ({
-    ...evento,
-    expositor: expositores.find((e) => e.id === evento.expositorId),
-    materiales: materiales.filter((m) => m.eventoId === evento.id),
-  }))
-  // 2) Ordenar por fecha y hora
-  .sort((a, b) => (a.fecha + a.horaInicio).localeCompare(b.fecha + b.horaInicio));
+// Supabase ya los devuelve ordenados y con su expositor y materiales
+const eventos = await obtenerEventos();
 
-// 3) Agrupar por fecha
-const porDia = Object.groupBy(eventosCompletos, (evento) => evento.fecha);
+// Agrupar por fecha (igual que antes)
+const porDia = eventos ? Object.groupBy(eventos, (evento) => evento.fecha) : {};
 ---
 
 <section id="expositores" class="py-16 md:py-20 px-6 bg-fondo">
@@ -25,6 +18,17 @@ const porDia = Object.groupBy(eventosCompletos, (evento) => evento.fecha);
   />
 
   <div class="max-w-6xl mx-auto space-y-12">
+    {eventos === null && (
+      <p class="rounded-2xl bg-white p-8 text-center text-gray-600 shadow-sm">
+        No se pudo cargar el programa de expositores. Intenta recargar la página.
+      </p>
+    )}
+
+    {eventos?.length === 0 && (
+      <p class="rounded-2xl bg-white p-8 text-center text-gray-600 shadow-sm">
+        Pronto publicaremos a los expositores de la convención.
+      </p>
+    )}
     {Object.entries(porDia).map(([fecha, eventosDelDia]) => (
       <div>
         <!-- Barra del día -->
@@ -76,7 +80,6 @@ const porDia = Object.groupBy(eventosCompletos, (evento) => evento.fecha);
                       <li>
                         <a
                           href={material.archivoUrl}
-                          download
                           class="flex items-center gap-3 rounded-xl border border-gray-200 px-4 py-3 transition hover:border-rojo/40 hover:bg-rojo/5"
                         >
                           <span class="h-9 w-9 shrink-0 rounded-lg bg-rojo/10 text-rojo grid place-items-center text-[10px] font-bold uppercase">

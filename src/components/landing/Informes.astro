@@ -1,7 +1,9 @@
 ---
 import SectionHeader from "../ui/SectionHeader.astro";
-import { informes } from "../../data/informes";
+import { obtenerInformes } from "../../lib/consultas";
 import { idYoutube } from "../../lib/formato";
+const informesBD = await obtenerInformes();
+const informes = informesBD ?? []; // si hubo error, lista vacía
 
 // Lista de ministerios sin repetir, para los botones de filtro
 const ministerios = [...new Set(informes.map((informe) => informe.ministerio))];
@@ -49,7 +51,13 @@ const tarjetas = informes.map((informe) => {
         </button>
       ))}
     </div>
-
+    {informes.length === 0 && (
+      <p class="rounded-2xl bg-white p-8 text-center text-gray-600 shadow-sm">
+        {informesBD === null
+          ? "No se pudieron cargar los informes. Intenta recargar la página."
+          : "Los informes se publicarán durante la convención."}
+      </p>
+    )}
     <!-- TARJETAS -->
     <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {tarjetas.map((informe) => (
