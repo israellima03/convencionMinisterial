@@ -1,0 +1,72 @@
+---
+import Layout from "./Layout.astro";
+
+interface Props {
+  titulo: string;
+}
+
+const { titulo } = Astro.props;
+const usuario = Astro.locals.usuario!; // el middleware garantiza que existe
+const rutaActual = Astro.url.pathname.replace(/\/$/, "");
+
+// Cada opción del menú pide un permiso (null = todos la ven)
+const menu = [
+  { texto: "Inicio", href: "/admin", permiso: null },
+  { texto: "Participantes", href: "/admin/registrados", permiso: "registrados.ver" },
+  { texto: "Expositores", href: "/admin/expositores", permiso: "expositores.gestionar" },
+  { texto: "Eventos y materiales", href: "/admin/eventos", permiso: "eventos.gestionar" },
+  { texto: "Informes", href: "/admin/informes", permiso: "informes.gestionar" },
+  { texto: "Usuarios", href: "/admin/usuarios", permiso: "usuarios.gestionar" },
+];
+
+const menuVisible = menu.filter(
+  (opcion) => opcion.permiso === null || usuario.permisos.includes(opcion.permiso),
+);
+---
+
+<Layout title={`${titulo} · Panel Administrativo`}>
+  <div class="min-h-screen bg-fondo lg:flex">
+    <!-- BARRA LATERAL -->
+    <aside class="bg-indigo-oscuro text-white lg:w-64 lg:min-h-screen flex flex-col">
+      <div class="flex items-center gap-3 p-5 border-b border-white/10">
+        <img src="/img/escudoidpo.png" alt="" class="h-10 w-auto" />
+        <div>
+          <p class="font-titulo font-bold leading-tight">Panel</p>
+          <p class="text-xs text-white/60">44° Convención</p>
+        </div>
+      </div>
+
+      <nav class="p-3 flex lg:flex-col gap-1 overflow-x-auto">
+        {menuVisible.map((opcion) => (
+          <a
+            href={opcion.href}
+            class:list={[
+              "whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition",
+              rutaActual === opcion.href
+                ? "bg-rojo text-white"
+                : "text-white/75 hover:bg-white/10 hover:text-white",
+            ]}
+          >
+            {opcion.texto}
+          </a>
+        ))}
+      </nav>
+
+      <div class="mt-auto p-5 border-t border-white/10 hidden lg:block">
+        <p class="text-sm font-semibold">{usuario.nombre} {usuario.apellido}</p>
+        <p class="text-xs text-white/60 capitalize">{usuario.rol}</p>
+        <form method="post" action="/admin/salir" class="mt-3">
+          <button class="text-sm text-white/70 hover:text-oro transition">Cerrar sesión</button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- CONTENIDO -->
+    <main class="flex-1 p-6 md:p-10">
+      <h1 class="font-titulo font-black text-3xl text-indigo">{titulo}</h1>
+      <div class="mt-8">
+        <slot />
+      </div>
+    </main>
+  </div>
+</Layout>

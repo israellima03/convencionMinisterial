@@ -1,0 +1,96 @@
+---
+export const prerender = false;
+
+import Layout from "../../layouts/Layout.astro";
+import { usuarioACorreo, obtenerUsuarioPanel } from "../../lib/auth";
+
+let mensajeError = "";
+let usuarioEscrito = "";
+
+// Esto solo se ejecuta cuando ENVÍAN el formulario
+if (Astro.request.method === "POST") {
+  const datos = await Astro.request.formData();
+  usuarioEscrito = String(datos.get("usuario") ?? "").trim();
+  const contrasena = String(datos.get("contrasena") ?? "");
+
+  if (!usuarioEscrito || !contrasena) {
+    mensajeError = "Escribe tu usuario y contraseña.";
+  } else {
+    const supabase = Astro.locals.supabase;
+    const { error } = await supabase.auth.signInWithPassword({
+      email: usuarioACorreo(usuarioEscrito),
+      password: contrasena,
+    });
+
+    if (error) {
+      // No decimos si falló el usuario o la contraseña (más seguro)
+      mensajeError = "Usuario o contraseña incorrectos.";
+    } else {
+      // La contraseña es correcta, pero ¿tiene perfil y está activo?
+      const usuario = await obtenerUsuarioPanel(supabase);
+      if (!usuario) {
+        await supabase.auth.signOut();
+        mensajeError = "Tu usuario no tiene acceso al panel. Contacta al administrador.";
+      } else {
+        return Astro.redirect("/admin");
+      }
+    }
+  }
+}
+---
+
+<Layout title="Ingresar · Panel Administrativo">
+  <main class="min-h-screen grid place-items-center bg-linear-to-br from-rojo via-rojo-oscuro to-indigo-oscuro px-6 py-12">
+    <div class="w-full max-w-sm rounded-3xl bg-white p-8 shadow-2xl">
+      <img src="/img/escudoidpo.png" alt="Escudo IDP" class="h-20 w-auto mx-auto" />
+
+      <p class="mt-4 text-center font-condensada uppercase tracking-[0.25em] text-xs text-rojo">
+        44° Convención Ministerial
+      </p>
+      <h1 class="text-center font-titulo font-black text-2xl text-indigo">Panel Administrativo</h1>
+
+      {mensajeError && (
+        <p class="mt-6 rounded-xl bg-rojo/10 px-4 py-3 text-sm text-rojo-oscuro" role="alert">
+          {mensajeError}
+        </p>
+      )}
+
+      <form method="post" class="mt-6 space-y-4">
+        <div>
+          <label for="usuario" class="block text-sm font-semibold text-gray-700">Usuario</label>
+          <input
+            id="usuario"
+            name="usuario"
+            type="text"
+            autocomplete="username"
+            autocapitalize="none"
+            required
+            value={usuarioEscrito}
+            class="mt-1 w-full rounded-xl border border-gray-300 px-4 py-2.5 outline-none focus:border-rojo focus:ring-2 focus:ring-rojo/20"
+          />
+        </div>
+
+        <div>
+          <label for="contrasena" class="block text-sm font-semibold text-gray-700">Contraseña</label>
+          <input
+            id="contrasena"
+            name="contrasena"
+            type="password"
+            autocomplete="current-password"
+            required
+            class="mt-1 w-full rounded-xl border border-gray-300 px-4 py-2.5 outline-none focus:border-rojo focus:ring-2 focus:ring-rojo/20"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full rounded-xl bg-rojo py-3 font-titulo font-bold text-white transition hover:bg-rojo-oscuro"
+        >
+          Ingresar
+        </button>
+      </form>
+
+      <a href="/" class="mt-6 block text-center text-sm text-gray-500 hover:text-indigo">← Volver al sitio</a>
+    </div>
+  </main>
+</Layout>

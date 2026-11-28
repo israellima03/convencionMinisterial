@@ -1,0 +1,25 @@
+---
+export const prerender = false;
+
+import AdminLayout from "../../layouts/AdminLayout.astro";
+
+const usuario = Astro.locals.usuario!;
+---
+
+<AdminLayout titulo={`Hola, ${usuario.nombre}`}>
+  <div class="rounded-3xl bg-white p-8 shadow-sm max-w-2xl">
+    <p class="text-gray-600">
+      Iniciaste sesión como <strong class="text-indigo">{usuario.usuario}</strong>
+      con el rol <strong class="text-rojo capitalize">{usuario.rol}</strong>.
+    </p>
+
+    <h2 class="font-condensada uppercase tracking-wider text-sm text-gray-500 mt-6 mb-3">
+      Tus permisos
+    </h2>
+    <ul class="flex flex-wrap gap-2">
+      {usuario.permisos.map((permiso) => (
+        <li class="rounded-full bg-fondo px-3 py-1 text-xs font-mono text-indigo">{permiso}</li>
+      ))}
+    </ul>
+  </div>
+</AdminLayout>
