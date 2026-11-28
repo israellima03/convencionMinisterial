@@ -4,14 +4,14 @@ import { programa } from "../../data/programa";
 import { formatearFecha, formatearFechaCorta } from "../../lib/formato";
 ---
 
-<section id="programa" class="py-24 px-6 bg-white">
+<section id="programa" class="py-16 md:py-20 px-6 bg-fondo">
   <SectionHeader
     etiqueta="Cronograma"
     titulo="Programa Oficial"
     subtitulo="Agua Viva de la Roca · Vinto – Cochabamba"
   />
 
-  <div class="max-w-3xl mx-auto">
+  <div class="max-w-3xl mx-auto rounded-3xl bg-white shadow-sm p-5 md:p-10">
     <!-- PESTAÑAS -->
     <div class="flex justify-center gap-2 border-b border-gray-200" role="tablist">
       {programa.map((dia, i) => (

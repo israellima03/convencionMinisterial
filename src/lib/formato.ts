@@ -39,3 +39,24 @@ export function formatearFechaCorta(fechaIso: string): string {
   const limpio = texto.replace(",", "").replace(".", "");
   return limpio.charAt(0).toUpperCase() + limpio.slice(1);
 }
+
+/**
+ * Saca el ID de un enlace de YouTube.
+ * Acepta: youtube.com/watch?v=ID, youtu.be/ID, youtube.com/live/ID,
+ * youtube.com/embed/ID y youtube.com/shorts/ID. Si no lo reconoce, devuelve null.
+ */
+export function idYoutube(url: string): string | null {
+  try {
+    const enlace = new URL(url);
+    if (enlace.hostname === "youtu.be") return enlace.pathname.slice(1) || null;
+
+    const v = enlace.searchParams.get("v");
+    if (v) return v;
+
+    const partes = enlace.pathname.split("/"); // ["", "live", "ID"]
+    if (["live", "embed", "shorts"].includes(partes[1])) return partes[2] || null;
+    return null;
+  } catch {
+    return null; // no era una URL válida
+  }
+}

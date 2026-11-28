@@ -14,6 +14,7 @@
   --color-azul-profundo: #14215D; /* solo portada */
   --color-oro: #FFD111;           /* estrella y corona */
   --color-crema: #FAF7F5;         /* fondos suaves */
+  --color-fondo: #F1EDE8;         /* fondo de las secciones (arena suave) */
 
   /* --- Tipografías --- */
   --font-titulo: "Montserrat", sans-serif;     /* títulos de sección */

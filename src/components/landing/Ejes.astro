@@ -4,7 +4,7 @@ import IconoEje from "../ui/IconoEje.astro";
 import { ejes } from "../../data/ejes";
 ---
 
-<section id="ejes" class="py-24 px-6 bg-white">
+<section id="ejes" class="py-16 md:py-20 px-6 bg-fondo">
   <SectionHeader
     etiqueta="Visión nacional"
     titulo="Nuestros 3 Ejes"
@@ -13,7 +13,7 @@ import { ejes } from "../../data/ejes";
 
   <div class="max-w-5xl mx-auto grid gap-8 md:grid-cols-3">
     {ejes.map((eje, indice) => (
-      <article class="group text-center rounded-3xl border border-gray-200 p-8 transition hover:-translate-y-1 hover:shadow-xl hover:border-rojo/30">
+      <article class="group text-center rounded-3xl border border-gray-200 bg-white p-8 transition hover:-translate-y-1 hover:shadow-xl hover:border-rojo/30">
         <div class="mx-auto h-16 w-16 rounded-2xl bg-rojo/10 text-rojo grid place-items-center transition group-hover:bg-rojo group-hover:text-white">
           <IconoEje nombre={eje.icono} class="h-8 w-8" />
         </div>
