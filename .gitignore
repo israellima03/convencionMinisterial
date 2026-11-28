@@ -22,3 +22,9 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+
+#esquema de la base de datos eso no se sube
+
+schema.sql
+.vercel

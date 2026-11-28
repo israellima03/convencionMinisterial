@@ -1,0 +1,50 @@
+---
+export const prerender = false; // esta página se genera en cada visita
+
+import Layout from "../layouts/Layout.astro";
+import { supabase } from "../lib/supabase";
+
+// 1) Expositores: son públicos → deben llegar
+const { data: expositores, error: errorExpositores } = await supabase
+  .from("expositores")
+  .select("nombre, apellido, cargo");
+
+// 2) Eventos CON su expositor (Supabase hace el JOIN por la llave foránea)
+const { data: eventos, error: errorEventos } = await supabase
+  .from("eventos")
+  .select("titulo, fecha, horaInicio, expositores(nombre, apellido)")
+  .order("fecha")
+  .order("horaInicio");
+
+// 3) Registrados: son PRIVADOS → como visitante, RLS no debe dejar ver nada
+const { data: registrados, error: errorRegistrados } = await supabase
+  .from("registrados")
+  .select("nombre");
+---
+
+<Layout title="Prueba Supabase">
+  <main class="max-w-3xl mx-auto p-8 space-y-8 font-mono text-sm">
+    <h1 class="font-titulo font-black text-3xl text-indigo">Prueba de conexión</h1>
+
+    <section>
+      <h2 class="font-bold text-lg">1. Expositores (públicos)</h2>
+      {errorExpositores
+        ? <p class="text-rojo">Error: {errorExpositores.message}</p>
+        : <pre>{JSON.stringify(expositores, null, 2)}</pre>}
+    </section>
+
+    <section>
+      <h2 class="font-bold text-lg">2. Eventos con su expositor</h2>
+      {errorEventos
+        ? <p class="text-rojo">Error: {errorEventos.message}</p>
+        : <pre>{JSON.stringify(eventos, null, 2)}</pre>}
+    </section>
+
+    <section>
+      <h2 class="font-bold text-lg">3. Registrados (privados)</h2>
+      {errorRegistrados
+        ? <p class="text-rojo">Error: {errorRegistrados.message}</p>
+        : <p>Filas recibidas: <strong>{registrados?.length}</strong></p>}
+    </section>
+  </main>
+</Layout>
