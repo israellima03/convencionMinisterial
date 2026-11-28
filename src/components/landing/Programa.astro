@@ -1,7 +1,92 @@
 ---
 import SectionHeader from "../ui/SectionHeader.astro";
+import { programa } from "../../data/programa";
+import { formatearFecha, formatearFechaCorta } from "../../lib/formato";
 ---
 
 <section id="programa" class="py-24 px-6 bg-white">
-  <SectionHeader etiqueta="Cronograma" titulo="Programa Oficial" />
+  <SectionHeader
+    etiqueta="Cronograma"
+    titulo="Programa Oficial"
+    subtitulo="Agua Viva de la Roca · Vinto – Cochabamba"
+  />
+
+  <div class="max-w-3xl mx-auto">
+    <!-- PESTAÑAS -->
+    <div class="flex justify-center gap-2 border-b border-gray-200" role="tablist">
+      {programa.map((dia, i) => (
+        <button
+          type="button"
+          role="tab"
+          data-tab={dia.id}
+          aria-selected={i === 0 ? "true" : "false"}
+          class="px-4 py-3 text-sm font-semibold text-gray-400 border-b-2 border-transparent -mb-px transition hover:text-indigo aria-selected:text-rojo aria-selected:border-rojo"
+        >
+          <span class="sm:hidden">{formatearFechaCorta(dia.fecha)}</span>
+          <span class="hidden sm:inline">{formatearFecha(dia.fecha)}</span>
+        </button>
+      ))}
+    </div>
+
+    <!-- CONTENIDO DE CADA DÍA -->
+    {programa.map((dia, i) => (
+      <div data-panel={dia.id} class:list={["mt-10 space-y-10", i !== 0 && "hidden"]}>
+        {dia.bloques.map((bloque) => (
+          <div>
+            {(bloque.nombre || bloque.moderador) && (
+              <div class="flex flex-wrap items-baseline gap-x-3 mb-4">
+                {bloque.nombre && (
+                  <h3 class="font-condensada uppercase tracking-[0.2em] text-indigo">{bloque.nombre}</h3>
+                )}
+                {bloque.moderador && (
+                  <p class="text-sm text-gray-500">Moderador: {bloque.moderador}</p>
+                )}
+              </div>
+            )}
+
+            <ol class="divide-y divide-gray-100">
+              {bloque.items.map((item) => (
+                <li class="grid grid-cols-[4.5rem_1fr] gap-4 py-4">
+                  <span class="font-condensada text-lg text-rojo">{item.hora}</span>
+                  <div>
+                    <p class:list={[
+                      "font-semibold",
+                      item.destacado ? "text-indigo text-lg" : "text-gray-900",
+                    ]}>
+                      {item.titulo}
+                    </p>
+                    {item.detalle && (
+                      <ul class="mt-1 text-sm text-gray-500 space-y-0.5">
+                        {item.detalle.map((linea) => <li>{linea}</li>)}
+                      </ul>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
 </section>
+
+<script>
+  // Este código se ejecuta en el NAVEGADOR (no en el servidor)
+  const botones = document.querySelectorAll<HTMLButtonElement>("[data-tab]");
+  const paneles = document.querySelectorAll<HTMLElement>("[data-panel]");
+
+  botones.forEach((boton) => {
+    boton.addEventListener("click", () => {
+      const dia = boton.dataset.tab;
+
+      // Marca la pestaña activa
+      botones.forEach((b) => b.setAttribute("aria-selected", String(b === boton)));
+
+      // Muestra solo el panel del día elegido
+      paneles.forEach((panel) => {
+        panel.classList.toggle("hidden", panel.dataset.panel !== dia);
+      });
+    });
+  });
+</script>

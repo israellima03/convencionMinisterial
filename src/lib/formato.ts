@@ -1,0 +1,41 @@
+/**
+ * Convierte "2026-12-03" en "Jueves 03 de diciembre".
+ * Usamos timeZone "UTC" para que la fecha no se corra un día
+ * por la zona horaria de Bolivia (UTC-4).
+ */
+export function formatearFecha(fechaIso: string): string {
+  const texto = new Intl.DateTimeFormat("es-BO", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(fechaIso));
+
+  // "jueves, 03 de diciembre" → "Jueves 03 de diciembre"
+  const limpio = texto.replace(",", "");
+  return limpio.charAt(0).toUpperCase() + limpio.slice(1);
+}
+
+/** Convierte 12_400_000 bytes en "11.8 MB". */
+export function formatearTamano(bytes: number | null): string {
+  if (bytes === null) return "";
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** "Carlos Pérez" → "CP" (para el círculo cuando no hay foto). */
+export function iniciales(nombre: string, apellido: string): string {
+  return `${nombre.charAt(0)}${apellido.charAt(0)}`.toUpperCase();
+}
+/** Convierte "2026-12-02" en "Mié 02" (para pantallas pequeñas). */
+export function formatearFechaCorta(fechaIso: string): string {
+  const texto = new Intl.DateTimeFormat("es-BO", {
+    weekday: "short",
+    day: "2-digit",
+    timeZone: "UTC",
+  }).format(new Date(fechaIso));
+
+  // "mié, 02" → "Mié 02"
+  const limpio = texto.replace(",", "").replace(".", "");
+  return limpio.charAt(0).toUpperCase() + limpio.slice(1);
+}
