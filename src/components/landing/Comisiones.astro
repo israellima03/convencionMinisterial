@@ -1,0 +1,46 @@
+---
+import SectionHeader from "../ui/SectionHeader.astro";
+import { comisiones } from "../../data/comisiones";
+
+// Arma el enlace de WhatsApp con un mensaje ya escrito
+function enlaceWhatsapp(telefono: string, comision: string): string {
+  const mensaje = `Hola, escribo por la Comisión de ${comision} de la 44° Convención Ministerial.`;
+  return `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
+}
+---
+
+<section id="comisiones" class="py-16 md:py-20 px-6 bg-fondo">
+  <SectionHeader
+    etiqueta="Organización"
+    titulo="Comisiones de Trabajo"
+    subtitulo="Equipos de servicio que hacen posible la 44° Convención."
+  />
+
+  <div class="max-w-6xl mx-auto grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {comisiones.map((comision) => (
+      <article class="rounded-2xl border border-gray-200 border-t-4 border-t-rojo bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+        <div class="h-11 w-11 rounded-full bg-rojo/10 text-rojo grid place-items-center font-display text-xl">
+          {comision.nombre.charAt(0)}
+        </div>
+
+        <h3 class="font-condensada uppercase tracking-wide text-indigo text-lg mt-4">
+          {comision.nombre}
+        </h3>
+        <p class="text-sm text-gray-500 mt-1">
+          Responsable: {comision.responsable}
+        </p>
+
+        {comision.telefono && (
+          <a
+            href={enlaceWhatsapp(comision.telefono, comision.nombre)}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-5 inline-flex items-center gap-2 rounded-full border border-rojo px-4 py-1.5 text-sm font-semibold text-rojo transition hover:bg-rojo hover:text-white"
+          >
+            Contactar por WhatsApp
+          </a>
+        )}
+      </article>
+    ))}
+  </div>
+</section>

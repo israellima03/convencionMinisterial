@@ -1,0 +1,119 @@
+---
+import SectionHeader from "../ui/SectionHeader.astro";
+import { informes } from "../../data/informes";
+import { idYoutube } from "../../lib/formato";
+
+// Lista de ministerios sin repetir, para los botones de filtro
+const ministerios = [...new Set(informes.map((informe) => informe.ministerio))];
+
+// Prepara lo que necesita cada tarjeta
+const tarjetas = informes.map((informe) => {
+  const idVideo = informe.youtubeUrl ? idYoutube(informe.youtubeUrl) : null;
+  const encargado = [informe.encargadoNombre, informe.encargadoApellido].filter(Boolean).join(" ");
+
+  return {
+    ...informe,
+    idVideo,
+    miniatura: idVideo ? `https://i.ytimg.com/vi/${idVideo}/hqdefault.jpg` : null,
+    encargado: encargado || "Por confirmar",
+  };
+});
+---
+
+<section id="informes" class="py-16 md:py-20 px-6 bg-fondo">
+  <SectionHeader
+    etiqueta="Ministerios"
+    titulo="Informes y Transmisiones"
+    subtitulo="Videos de los informes ministeriales nacionales presentados en la convención."
+  />
+
+  <div class="max-w-6xl mx-auto">
+    <!-- FILTROS -->
+    <div class="flex flex-wrap justify-center gap-2 mb-8">
+      <button
+        type="button"
+        data-filtro="todos"
+        aria-pressed="true"
+        class="rounded-full border border-gray-300 bg-white px-4 py-1.5 text-sm font-semibold text-gray-700 transition hover:border-rojo aria-pressed:border-rojo aria-pressed:bg-rojo aria-pressed:text-white"
+      >
+        Todos
+      </button>
+      {ministerios.map((ministerio) => (
+        <button
+          type="button"
+          data-filtro={ministerio}
+          aria-pressed="false"
+          class="rounded-full border border-gray-300 bg-white px-4 py-1.5 text-sm font-semibold text-gray-700 transition hover:border-rojo aria-pressed:border-rojo aria-pressed:bg-rojo aria-pressed:text-white"
+        >
+          {ministerio}
+        </button>
+      ))}
+    </div>
+
+    <!-- TARJETAS -->
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {tarjetas.map((informe) => (
+        <article data-ministerio={informe.ministerio} class="rounded-2xl bg-white shadow-sm overflow-hidden">
+          <!-- Video -->
+          <div class="relative aspect-video bg-indigo">
+            {informe.miniatura ? (
+              <a
+                href={informe.youtubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group block h-full"
+                aria-label={`Ver en YouTube: ${informe.titulo}`}
+              >
+                <img src={informe.miniatura} alt="" loading="lazy" class="h-full w-full object-cover" />
+                <span class="absolute inset-0 grid place-items-center bg-black/20 transition group-hover:bg-black/40">
+                  <span class="h-14 w-14 rounded-full bg-rojo text-white grid place-items-center shadow-lg">
+                    <svg class="h-6 w-6 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  </span>
+                </span>
+              </a>
+            ) : informe.fuente === "archivo" && informe.videoUrl ? (
+              <video src={informe.videoUrl} controls preload="none" class="h-full w-full object-cover"></video>
+            ) : (
+              <div class="h-full grid place-items-center bg-linear-to-br from-indigo to-indigo-oscuro text-center px-6">
+                <div>
+                  <p class="font-condensada uppercase tracking-[0.3em] text-oro text-xs">Próximamente</p>
+                  <p class="text-white/70 text-sm mt-2">El video se publicará durante la convención.</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <!-- Datos -->
+          <div class="p-5">
+            <span class="inline-block rounded-full bg-rojo/10 px-3 py-0.5 text-xs font-semibold text-rojo">
+              {informe.ministerio}
+            </span>
+            <h3 class="font-titulo font-bold text-indigo mt-3 leading-snug">{informe.titulo}</h3>
+            <p class="text-sm text-gray-700 mt-2">{informe.encargado}</p>
+            <p class="text-xs text-gray-500">{informe.encargadoCargo}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  const filtros = document.querySelectorAll<HTMLButtonElement>("[data-filtro]");
+  const tarjetas = document.querySelectorAll<HTMLElement>("[data-ministerio]");
+
+  filtros.forEach((filtro) => {
+    filtro.addEventListener("click", () => {
+      const elegido = filtro.dataset.filtro;
+
+      filtros.forEach((f) => f.setAttribute("aria-pressed", String(f === filtro)));
+
+      tarjetas.forEach((tarjeta) => {
+        const mostrar = elegido === "todos" || tarjeta.dataset.ministerio === elegido;
+        tarjeta.classList.toggle("hidden", !mostrar);
+      });
+    });
+  });
+</script>

@@ -1,13 +1,28 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import Layout from "../layouts/Layout.astro";
+import Navbar from "../components/landing/Navbar.astro";
+import Hero from "../components/landing/Hero.astro";
+import Invitacion from "../components/landing/Invitacion.astro";
+import Ejes from "../components/landing/Ejes.astro";
+import Programa from "../components/landing/Programa.astro";
+import Expositores from "../components/landing/Expositores.astro";
+import Informes from "../components/landing/Informes.astro";
+import Comisiones from "../components/landing/Comisiones.astro";
+import Ubicacion from "../components/landing/Ubicacion.astro";
+import Footer from "../components/landing/Footer.astro";
 ---
 
 <Layout>
-	<main>
-		<h1 class="backgroun #8888">hola mundo</h1>
-	</main>
+  <Navbar />
+  <main>
+    <Hero />
+    <Invitacion />
+    <Ejes />
+    <Programa />
+    <Expositores />
+    <Informes />
+    <Comisiones />
+    <Ubicacion />
+  </main>
+  <Footer />
 </Layout>

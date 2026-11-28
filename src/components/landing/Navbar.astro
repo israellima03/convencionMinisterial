@@ -1,0 +1,99 @@
+---
+import { enlaces } from "../../data/navegacion";
+---
+
+<header class="absolute top-0 inset-x-0 z-50">
+  <!-- Menú de escritorio: se queda arriba, sobre la portada -->
+  <nav class="hidden lg:flex max-w-7xl mx-auto px-6 h-20 items-center justify-center">
+    <ul class="flex items-center gap-8">
+      {enlaces.map((enlace) => (
+        <li>
+          <a
+            href={enlace.href}
+            class="text-white/85 hover:text-oro text-sm font-medium transition"
+          >
+            {enlace.texto}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</header>
+
+<!-- Menú de celular: botón FIJO, se queda visible al hacer scroll -->
+<div class="lg:hidden fixed top-4 right-4 z-50">
+  <button
+    type="button"
+    id="boton-menu"
+    aria-label="Abrir menú"
+    aria-expanded="false"
+    aria-controls="menu-movil"
+    class="h-12 w-12 grid place-items-center rounded-full bg-indigo/80 text-white shadow-lg backdrop-blur-md ring-1 ring-white/20 transition active:scale-95"
+  >
+    <!-- Ícono hamburguesa -->
+    <svg data-icono="abrir" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
+    <!-- Ícono cerrar (oculto al inicio) -->
+    <svg data-icono="cerrar" class="hidden h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  </button>
+
+  <!-- Cuadro minimalista con los enlaces -->
+  <nav
+    id="menu-movil"
+    aria-label="Menú"
+    class="hidden absolute right-0 top-14 w-56 rounded-2xl bg-white p-2 shadow-2xl ring-1 ring-black/5"
+  >
+    <ul>
+      {enlaces.map((enlace) => (
+        <li>
+          <a
+            href={enlace.href}
+            class="block rounded-xl px-4 py-2.5 text-sm font-semibold text-indigo transition hover:bg-fondo hover:text-rojo"
+          >
+            {enlace.texto}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</div>
+
+<script>
+  const botonMenu = document.getElementById("boton-menu");
+  const menu = document.getElementById("menu-movil");
+  const iconoAbrir = botonMenu?.querySelector('[data-icono="abrir"]');
+  const iconoCerrar = botonMenu?.querySelector('[data-icono="cerrar"]');
+
+  function cambiarMenu(abierto: boolean) {
+    menu?.classList.toggle("hidden", !abierto);
+    iconoAbrir?.classList.toggle("hidden", abierto);
+    iconoCerrar?.classList.toggle("hidden", !abierto);
+    botonMenu?.setAttribute("aria-expanded", String(abierto));
+    botonMenu?.setAttribute("aria-label", abierto ? "Cerrar menú" : "Abrir menú");
+  }
+
+  // El mismo botón abre y cierra
+  botonMenu?.addEventListener("click", () => {
+    const estaAbierto = botonMenu.getAttribute("aria-expanded") === "true";
+    cambiarMenu(!estaAbierto);
+  });
+
+  // Al tocar un enlace, se cierra
+  menu?.querySelectorAll("a").forEach((enlace) => {
+    enlace.addEventListener("click", () => cambiarMenu(false));
+  });
+
+  // Al tocar fuera del cuadro, se cierra
+  document.addEventListener("click", (evento) => {
+    const objetivo = evento.target as Node;
+    if (!menu?.contains(objetivo) && !botonMenu?.contains(objetivo)) cambiarMenu(false);
+  });
+
+  // Tecla Escape también cierra
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape") cambiarMenu(false);
+  });
+</script>

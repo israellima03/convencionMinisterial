@@ -1,0 +1,52 @@
+---
+import { enlaces } from "../../data/navegacion";
+
+const anio = new Date().getFullYear();
+---
+
+<footer class="bg-indigo-oscuro text-white/70">
+  <div class="max-w-6xl mx-auto px-6 py-14 grid gap-10 md:grid-cols-3">
+    <!-- Columna 1: identidad -->
+    <div>
+      <div class="flex items-center gap-3">
+        <img src="/img/escudoidpo.png" alt="Escudo IDP" class="h-14 w-auto" />
+        <div>
+          <p class="font-titulo font-bold text-white leading-tight">Iglesia de Dios de la Profecía</p>
+          <p class="text-sm">Bolivia</p>
+        </div>
+      </div>
+      <p class="font-versiculo italic text-white/60 mt-5 text-sm leading-relaxed">
+        "Vosotros sois mis testigos, dice Jehová" — Isaías 43:10
+      </p>
+    </div>
+
+    <!-- Columna 2: navegación -->
+    <nav aria-label="Secciones">
+      <p class="font-condensada uppercase tracking-[0.2em] text-oro text-sm mb-4">Secciones</p>
+      <ul class="grid grid-cols-2 gap-y-2 text-sm">
+        {enlaces.map((enlace) => (
+          <li>
+            <a href={enlace.href} class="hover:text-white transition">{enlace.texto}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <!-- Columna 3: evento -->
+    <div>
+      <p class="font-condensada uppercase tracking-[0.2em] text-oro text-sm mb-4">44° Convención Ministerial</p>
+      <p class="text-sm">1 al 3 de diciembre de 2026</p>
+      <p class="text-sm">Agua Viva de la Roca · Vinto – Cochabamba</p>
+      <a href="#programa" class="inline-block mt-4 text-sm font-semibold text-white hover:text-oro transition">
+        Ver programa →
+      </a>
+    </div>
+  </div>
+
+  <div class="border-t border-white/10">
+    <div class="max-w-6xl mx-auto px-6 py-5 flex flex-col sm:flex-row gap-2 justify-between text-xs text-white/50">
+      <p>© {anio} IDP Bolivia · 44° Convención Ministerial</p>
+      <p>Desarrollado por Contech · cel. 68319277</p>
+    </div>
+  </div>
+</footer>
