@@ -28,3 +28,6 @@ pnpm-debug.log*
 
 schema.sql
 .vercel
+
+# archivos temporales de la CLI de Supabase
+supabase/.temp/

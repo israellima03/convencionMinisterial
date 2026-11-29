@@ -2,9 +2,12 @@
 import { enlaces } from "../../data/navegacion";
 ---
 
-<header class="absolute top-0 inset-x-0 z-50">
-  <!-- Menú de escritorio: se queda arriba, sobre la portada -->
-  <nav class="hidden lg:flex max-w-7xl mx-auto px-6 h-20 items-center justify-center">
+<!-- Computadora: barra FIJA arriba. Transparente sobre la portada y con fondo al bajar -->
+<header
+  id="barra-superior"
+  class="hidden lg:block fixed top-0 inset-x-0 z-50 transition-[background-color,box-shadow] duration-300"
+>
+  <nav class="flex max-w-7xl mx-auto px-6 h-20 items-center justify-center transition-[height] duration-300" data-alto>
     <ul class="flex items-center gap-8">
       {enlaces.map((enlace) => (
         <li>
@@ -83,6 +86,22 @@ import { enlaces } from "../../data/navegacion";
 </div>
 
 <script>
+  // ---------- Computadora: la barra fija toma color al bajar ----------
+  const barra = document.getElementById("barra-superior");
+  const navBarra = barra?.querySelector("[data-alto]");
+
+  function actualizarBarra() {
+    const bajo = window.scrollY > 40;
+    barra?.classList.toggle("bg-indigo-oscuro/95", bajo);
+    barra?.classList.toggle("backdrop-blur-md", bajo);
+    barra?.classList.toggle("shadow-lg", bajo);
+    navBarra?.classList.toggle("h-20", !bajo);
+    navBarra?.classList.toggle("h-16", bajo);
+  }
+  actualizarBarra();
+  window.addEventListener("scroll", actualizarBarra, { passive: true });
+
+  // ---------- Celular: menú hamburguesa ----------
   const botonMenu = document.getElementById("boton-menu");
   const menu = document.getElementById("menu-movil");
   const iconoAbrir = botonMenu?.querySelector('[data-icono="abrir"]');

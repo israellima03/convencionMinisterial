@@ -35,7 +35,6 @@ export const esquemaRegistrado = z.object({
     .transform((valor) => valor || null), // vacío → null
 });
 
-export type DatosRegistrado = z.infer<typeof esquemaRegistrado>;
 
 // ===================== EXPOSITORES =====================
 

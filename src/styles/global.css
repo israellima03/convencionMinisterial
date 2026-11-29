@@ -29,6 +29,13 @@ html {
   scroll-behavior: smooth; /* para que "Ver programa" baje suave */
 }
 
+/* En computadora la barra queda fija arriba: que no tape el título de la sección */
+@media (min-width: 64rem) {
+  section[id] {
+    scroll-margin-top: 4rem;
+  }
+}
+
 body {
   font-family: var(--font-cuerpo);
   color: #111111;

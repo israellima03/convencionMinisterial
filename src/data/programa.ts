@@ -41,9 +41,8 @@ export const programa: DiaPrograma[] = [
             detalle: [
               "Ministerio de Caballeros y Familia",
               "Ministerio de Damas",
-              "Ministerio de Jóvenes",
-              "Ministerio de Adolescentes",
               "Ministerio de Niños",
+              "Ministerio de Discipulado",
             ],
           },
           { hora: "21:30", titulo: "Anuncios y receso" },
@@ -65,7 +64,6 @@ export const programa: DiaPrograma[] = [
             hora: "09:00",
             titulo: "Informe de Directores Nacionales (2do grupo)",
             detalle: [
-              "Director Nacional de Oración",
               "Director Nacional de Cosecha",
               "Director Nacional del MDLD",
               "Servicio Social",
