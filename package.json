@@ -17,6 +17,8 @@
     "@supabase/supabase-js": "^2.119.2",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "tailwindcss": "^4.3.5"
   }
 }

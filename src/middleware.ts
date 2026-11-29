@@ -18,8 +18,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const enLogin = ruta === LOGIN;
 
-  // Sin sesión y fuera del login → al login
+  // Sin sesión y fuera del login
   if (!context.locals.usuario && !enLogin) {
+    // La API responde con JSON (la usa un script, no una persona)
+    if (ruta.startsWith("/admin/api/")) {
+      return Response.json(
+        { error: "Tu sesión expiró. Vuelve a iniciar sesión." },
+        { status: 401 },
+      );
+    }
     return context.redirect(LOGIN);
   }
 

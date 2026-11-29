@@ -72,14 +72,38 @@ if (Astro.request.method === "POST") {
 
         <div>
           <label for="contrasena" class="block text-sm font-semibold text-gray-700">Contraseña</label>
-          <input
-            id="contrasena"
-            name="contrasena"
-            type="password"
-            autocomplete="current-password"
-            required
-            class="mt-1 w-full rounded-xl border border-gray-300 px-4 py-2.5 outline-none focus:border-rojo focus:ring-2 focus:ring-rojo/20"
-          />
+          <div class="relative mt-1">
+            <input
+              id="contrasena"
+              name="contrasena"
+              type="password"
+              autocomplete="current-password"
+              required
+              class="w-full rounded-xl border border-gray-300 py-2.5 pl-4 pr-12 outline-none focus:border-rojo focus:ring-2 focus:ring-rojo/20"
+            />
+
+            <!-- Botón del ojo (dentro del campo, a la derecha) -->
+            <button
+              type="button"
+              id="ver-contrasena"
+              aria-label="Mostrar contraseña"
+              aria-pressed="false"
+              class="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-gray-400 transition hover:text-indigo"
+            >
+              <!-- Ojo abierto: "mostrar" -->
+              <svg data-ojo="abierto" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <!-- Ojo tachado: "ocultar" (escondido al inicio) -->
+              <svg data-ojo="cerrado" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.2" />
+                <path d="M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                <path d="m2 2 20 20" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <button
@@ -94,3 +118,22 @@ if (Astro.request.method === "POST") {
     </div>
   </main>
 </Layout>
+<script>
+  const campo = document.getElementById("contrasena") as HTMLInputElement | null;
+  const boton = document.getElementById("ver-contrasena");
+  const ojoAbierto = boton?.querySelector('[data-ojo="abierto"]');
+  const ojoCerrado = boton?.querySelector('[data-ojo="cerrado"]');
+
+  boton?.addEventListener("click", () => {
+    if (!campo) return;
+    const mostrar = campo.type === "password"; // ¿está oculta? entonces mostrarla
+
+    campo.type = mostrar ? "text" : "password";
+    ojoAbierto?.classList.toggle("hidden", mostrar);
+    ojoCerrado?.classList.toggle("hidden", !mostrar);
+    boton.setAttribute("aria-label", mostrar ? "Ocultar contraseña" : "Mostrar contraseña");
+    boton.setAttribute("aria-pressed", String(mostrar));
+
+    campo.focus(); // el cursor vuelve al campo para seguir escribiendo
+  });
+</script>

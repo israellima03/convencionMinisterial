@@ -205,6 +205,7 @@ export type Database = {
           cargo: Database["public"]["Enums"]["cargoRegistrado"]
           departamento: Database["public"]["Enums"]["departamento"]
           fechaRegistro: string
+          genero: Database["public"]["Enums"]["genero"] | null
           id: string
           iglesia: string
           nombre: string
@@ -216,6 +217,7 @@ export type Database = {
           cargo: Database["public"]["Enums"]["cargoRegistrado"]
           departamento: Database["public"]["Enums"]["departamento"]
           fechaRegistro?: string
+          genero?: Database["public"]["Enums"]["genero"] | null
           id?: string
           iglesia: string
           nombre: string
@@ -227,6 +229,7 @@ export type Database = {
           cargo?: Database["public"]["Enums"]["cargoRegistrado"]
           departamento?: Database["public"]["Enums"]["departamento"]
           fechaRegistro?: string
+          genero?: Database["public"]["Enums"]["genero"] | null
           id?: string
           iglesia?: string
           nombre?: string
@@ -353,6 +356,7 @@ export type Database = {
         | "regionSur"
         | "regionOriente"
       fuenteVideo: "youtube" | "archivo"
+      genero: "masculino" | "femenino"
       tipoArchivo: "pdf" | "ppt" | "doc" | "imagen" | "video" | "otro"
     }
     CompositeTypes: {
@@ -496,6 +500,7 @@ export const Constants = {
         "regionOriente",
       ],
       fuenteVideo: ["youtube", "archivo"],
+      genero: ["masculino", "femenino"],
       tipoArchivo: ["pdf", "ppt", "doc", "imagen", "video", "otro"],
     },
   },
