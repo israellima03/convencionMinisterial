@@ -54,3 +54,34 @@ export function mostrarAviso(mensaje: string) {
   aviso.classList.remove("hidden");
   setTimeout(() => aviso.classList.add("hidden"), 3000);
 }
+
+
+/**
+ * Sube un archivo DIRECTO a Supabase Storage usando una URL firmada,
+ * avisando el porcentaje de avance (para la barra de progreso).
+ */
+export function subirConProgreso(
+  url: string,
+  archivo: File,
+  alAvanzar: (porcentaje: number) => void,
+): Promise<void> {
+  return new Promise((resolver, rechazar) => {
+    const peticion = new XMLHttpRequest();
+    peticion.open("PUT", url);
+    peticion.setRequestHeader("x-upsert", "false"); // no reemplazar si ya existe
+
+    peticion.upload.onprogress = (evento) => {
+      if (evento.lengthComputable) alAvanzar(Math.round((evento.loaded / evento.total) * 100));
+    };
+    peticion.onload = () => {
+      if (peticion.status >= 200 && peticion.status < 300) resolver();
+      else rechazar(new Error(`No se pudo subir el archivo (código ${peticion.status}).`));
+    };
+    peticion.onerror = () => rechazar(new Error("Se perdió la conexión al subir el archivo."));
+
+    const datos = new FormData();
+    datos.append("cacheControl", "3600");
+    datos.append("", archivo);
+    peticion.send(datos);
+  });
+}
