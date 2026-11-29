@@ -40,9 +40,14 @@ export function mostrarErrores(formulario: HTMLFormElement, errores: Record<stri
     span.textContent = mensaje;
     span.classList.toggle("hidden", !mensaje);
 
-    const control = formulario.elements.namedItem(nombre) as HTMLElement | null;
-    control?.classList.toggle("border-rojo", Boolean(mensaje));
-    control?.setAttribute("aria-invalid", String(Boolean(mensaje)));
+    // Puede ser UN campo, o una LISTA de radios con el mismo name
+    const control = formulario.elements.namedItem(nombre);
+    const controles = control instanceof RadioNodeList ? [...control] : control ? [control] : [];
+    controles.forEach((elemento) => {
+      if (!(elemento instanceof HTMLElement)) return;
+      elemento.classList.toggle("border-rojo", Boolean(mensaje));
+      elemento.setAttribute("aria-invalid", String(Boolean(mensaje)));
+    });;
   });
 }
 

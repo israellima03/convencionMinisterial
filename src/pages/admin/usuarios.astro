@@ -1,0 +1,457 @@
+---
+export const prerender = false;
+
+import AdminLayout from "../../layouts/AdminLayout.astro";
+
+const usuario = Astro.locals.usuario!;
+const puedeGestionar = usuario.permisos.includes("usuarios.gestionar");
+
+const campo =
+  "mt-1 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 font-normal outline-none focus:border-rojo focus:ring-2 focus:ring-rojo/20";
+const etiqueta = "block text-sm font-semibold text-gray-700";
+const error = "mt-1 hidden text-xs font-normal text-rojo";
+const botonCerrar =
+  "absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-rojo";
+---
+
+<AdminLayout titulo="Usuarios">
+  {!puedeGestionar ? (
+    <p class="rounded-3xl bg-white p-8 text-gray-600 shadow-sm">
+      Tu rol <strong class="text-rojo capitalize">{usuario.rol}</strong> no tiene acceso a los usuarios.
+    </p>
+  ) : (
+    <div id="panel-usuarios" class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p id="contador" class="text-sm text-gray-500"></p>
+        <button
+          type="button"
+          id="abrir-nuevo"
+          class="inline-flex items-center gap-2 rounded-xl bg-rojo px-6 py-3 font-titulo font-bold text-white shadow-lg shadow-rojo/20 transition hover:bg-rojo-oscuro"
+        >
+          <span class="text-xl leading-none">+</span> Nuevo usuario
+        </button>
+      </div>
+
+      <div class="overflow-hidden rounded-3xl bg-white shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[760px] text-left text-sm">
+            <thead class="bg-indigo/5 text-xs uppercase tracking-wider text-indigo">
+              <tr>
+                <th class="px-4 py-3">Nombre</th>
+                <th class="px-4 py-3">Usuario</th>
+                <th class="px-4 py-3">Rol</th>
+                <th class="px-4 py-3">Estado</th>
+                <th class="px-4 py-3 text-center">Registros</th>
+                <th class="px-4 py-3 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="cuerpo-tabla">
+              <tr><td colspan="6" class="px-4 py-6 text-gray-400">Cargando…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  )}
+
+  <!-- ===== VENTANA: NUEVO USUARIO ===== -->
+  <dialog id="dialogo-nuevo" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+    <form id="formulario-nuevo" novalidate class="relative p-6 md:p-8">
+      <button type="button" data-cerrar aria-label="Cerrar" class={botonCerrar}>
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <h2 class="pr-10 font-titulo font-black text-2xl text-indigo">Nuevo usuario</h2>
+
+      <div class="mt-6 grid gap-4 sm:grid-cols-2">
+        <label class={etiqueta}>Nombre
+          <input name="nombre" maxlength="50" autocomplete="off" class={campo} />
+          <span data-error-de="nombre" class={error}></span>
+        </label>
+        <label class={etiqueta}>Apellido
+          <input name="apellido" maxlength="50" autocomplete="off" class={campo} />
+          <span data-error-de="apellido" class={error}></span>
+        </label>
+        <label class={etiqueta}>Usuario
+          <input name="usuario" maxlength="30" autocomplete="off" autocapitalize="none" placeholder="ej: registro2" class={campo} />
+          <span data-error-de="usuario" class={error}></span>
+        </label>
+        <label class={etiqueta}>Rol
+          <select name="rolId" data-roles class={campo}></select>
+          <span data-error-de="rolId" class={error}></span>
+        </label>
+        <label class={etiqueta}>Contraseña
+          <input name="contrasena" type="password" maxlength="72" autocomplete="new-password" class={campo} />
+          <span data-error-de="contrasena" class={error}></span>
+        </label>
+        <label class={etiqueta}>Confirmar contraseña
+          <input name="confirmar" type="password" maxlength="72" autocomplete="new-password" class={campo} />
+          <span data-error-de="confirmar" class={error}></span>
+        </label>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center gap-4 text-sm">
+        <button type="button" data-generar class="font-semibold text-indigo hover:text-rojo">🎲 Generar contraseña</button>
+        <label class="flex items-center gap-2 text-gray-600"><input type="checkbox" data-mostrar /> Mostrar contraseñas</label>
+      </div>
+      <p class="mt-2 text-xs text-gray-400">Mínimo 8 caracteres, con al menos una letra y un número. Anótala para dársela a la persona.</p>
+
+      <p data-error-general class="mt-4 hidden rounded-xl bg-rojo/10 px-4 py-3 text-sm text-rojo-oscuro" role="alert"></p>
+      <div class="mt-8 flex justify-end gap-3">
+        <button type="button" data-cerrar class="rounded-xl px-5 py-2.5 font-semibold text-gray-600 hover:bg-gray-100">Cancelar</button>
+        <button type="submit" class="rounded-xl bg-rojo px-6 py-2.5 font-bold text-white hover:bg-rojo-oscuro disabled:opacity-60">Crear usuario</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== VENTANA: EDITAR USUARIO ===== -->
+  <dialog id="dialogo-editar" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+    <form id="formulario-editar" novalidate class="relative p-6 md:p-8">
+      <button type="button" data-cerrar aria-label="Cerrar" class={botonCerrar}>
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <h2 class="pr-10 font-titulo font-black text-2xl text-indigo">Editar usuario</h2>
+      <p data-usuario class="mt-1 text-sm text-gray-500"></p>
+
+      <div class="mt-6 grid gap-4 sm:grid-cols-2">
+        <label class={etiqueta}>Nombre
+          <input name="nombre" maxlength="50" autocomplete="off" class={campo} />
+          <span data-error-de="nombre" class={error}></span>
+        </label>
+        <label class={etiqueta}>Apellido
+          <input name="apellido" maxlength="50" autocomplete="off" class={campo} />
+          <span data-error-de="apellido" class={error}></span>
+        </label>
+        <label class={`${etiqueta} sm:col-span-2`}>Rol
+          <select name="rolId" data-roles class={campo}></select>
+          <span data-error-de="rolId" class={error}></span>
+        </label>
+        <label class="flex items-center gap-2 text-sm font-semibold text-gray-700 sm:col-span-2">
+          <input type="checkbox" name="activo" class="h-4 w-4 accent-rojo" /> Cuenta activa (puede iniciar sesión)
+        </label>
+      </div>
+
+      <p data-error-general class="mt-4 hidden rounded-xl bg-rojo/10 px-4 py-3 text-sm text-rojo-oscuro" role="alert"></p>
+      <div class="mt-8 flex justify-end gap-3">
+        <button type="button" data-cerrar class="rounded-xl px-5 py-2.5 font-semibold text-gray-600 hover:bg-gray-100">Cancelar</button>
+        <button type="submit" class="rounded-xl bg-rojo px-6 py-2.5 font-bold text-white hover:bg-rojo-oscuro disabled:opacity-60">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== VENTANA: CAMBIAR CONTRASEÑA ===== -->
+  <dialog id="dialogo-contrasena" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+    <form id="formulario-contrasena" novalidate class="relative p-6 md:p-8">
+      <button type="button" data-cerrar aria-label="Cerrar" class={botonCerrar}>
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <h2 class="pr-10 font-titulo font-black text-2xl text-indigo">Cambiar contraseña</h2>
+      <p data-usuario class="mt-1 text-sm text-gray-500"></p>
+
+      <div class="mt-6 space-y-4">
+        <label class={etiqueta}>Nueva contraseña
+          <input name="contrasena" type="password" maxlength="72" autocomplete="new-password" class={campo} />
+          <span data-error-de="contrasena" class={error}></span>
+        </label>
+        <label class={etiqueta}>Confirmar contraseña
+          <input name="confirmar" type="password" maxlength="72" autocomplete="new-password" class={campo} />
+          <span data-error-de="confirmar" class={error}></span>
+        </label>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center gap-4 text-sm">
+        <button type="button" data-generar class="font-semibold text-indigo hover:text-rojo">🎲 Generar contraseña</button>
+        <label class="flex items-center gap-2 text-gray-600"><input type="checkbox" data-mostrar /> Mostrar contraseñas</label>
+      </div>
+
+      <p data-error-general class="mt-4 hidden rounded-xl bg-rojo/10 px-4 py-3 text-sm text-rojo-oscuro" role="alert"></p>
+      <div class="mt-8 flex justify-end gap-3">
+        <button type="button" data-cerrar class="rounded-xl px-5 py-2.5 font-semibold text-gray-600 hover:bg-gray-100">Cancelar</button>
+        <button type="submit" class="rounded-xl bg-rojo px-6 py-2.5 font-bold text-white hover:bg-rojo-oscuro disabled:opacity-60">Cambiar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <p id="aviso" class="fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 rounded-full bg-indigo px-6 py-3 text-sm font-semibold text-white shadow-xl" role="status"></p>
+
+  <!-- Molde de una fila -->
+  <template id="plantilla-fila">
+    <tr class="border-t border-gray-100 hover:bg-fondo/60">
+      <td class="px-4 py-3 font-semibold text-gray-900" data-campo="nombre"></td>
+      <td class="px-4 py-3 font-mono text-xs text-indigo" data-campo="usuario"></td>
+      <td class="px-4 py-3"><span data-campo="rol" class="rounded-full bg-indigo/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-indigo"></span></td>
+      <td class="px-4 py-3"><span data-campo="estado" class="rounded-full px-2.5 py-0.5 text-xs font-semibold"></span></td>
+      <td class="px-4 py-3 text-center" data-campo="registros"></td>
+      <td class="px-4 py-3 text-right whitespace-nowrap">
+        <button type="button" data-accion="editar" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-indigo hover:bg-indigo/10">Editar</button>
+        <button type="button" data-accion="contrasena" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-indigo hover:bg-indigo/10">Contraseña</button>
+        <button type="button" data-accion="eliminar" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-rojo hover:bg-rojo/10">Eliminar</button>
+      </td>
+    </tr>
+  </template>
+</AdminLayout>
+
+<script>
+  import { esquemaUsuarioNuevo, esquemaUsuarioEdicion, esquemaContrasena } from "../../lib/validacion";
+  import { pedirJson, erroresPorCampo, mostrarErrores, mostrarAviso } from "../../lib/panel";
+
+  type Usuario = {
+    id: string;
+    nombre: string;
+    apellido: string;
+    usuario: string;
+    activo: boolean;
+    rolId: number;
+    rol: string;
+    registros: number;
+  };
+  type Rol = { id: number; nombre: string; descripcion: string | null };
+
+  if (document.getElementById("panel-usuarios")) iniciar();
+
+  function iniciar() {
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const cuerpoTabla = $<HTMLTableSectionElement>("cuerpo-tabla");
+    const contador = $<HTMLParagraphElement>("contador");
+    const plantilla = $<HTMLTemplateElement>("plantilla-fila");
+    const dialogoNuevo = $<HTMLDialogElement>("dialogo-nuevo");
+    const dialogoEditar = $<HTMLDialogElement>("dialogo-editar");
+    const dialogoContrasena = $<HTMLDialogElement>("dialogo-contrasena");
+    const formNuevo = $<HTMLFormElement>("formulario-nuevo");
+    const formEditar = $<HTMLFormElement>("formulario-editar");
+    const formContrasena = $<HTMLFormElement>("formulario-contrasena");
+
+    let usuarios: Usuario[] = [];
+    let roles: Rol[] = [];
+    let miId = "";
+    let seleccionado: Usuario | null = null;
+
+    const valor = (form: HTMLFormElement, nombre: string) =>
+      (form.elements.namedItem(nombre) as HTMLInputElement).value;
+
+    // ---------- Ayudas para los 3 formularios ----------
+    function errorGeneral(form: HTMLFormElement, mensaje = "") {
+      const p = form.querySelector<HTMLElement>("[data-error-general]")!;
+      p.textContent = mensaje;
+      p.classList.toggle("hidden", !mensaje);
+    }
+
+    function prepararFormulario(form: HTMLFormElement) {
+      form.reset();
+      mostrarErrores(form, {});
+      errorGeneral(form);
+      form.querySelectorAll<HTMLInputElement>('input[type="text"], input[name="contrasena"], input[name="confirmar"]')
+        .forEach((campo) => {
+          if (campo.name === "contrasena" || campo.name === "confirmar") campo.type = "password";
+        });
+    }
+
+    // Botón "Generar contraseña": 10 caracteres, siempre con letras y números
+    function generarContrasena(): string {
+      const letras = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";
+      const numeros = "23456789";
+      const todos = letras + numeros;
+      const azar = crypto.getRandomValues(new Uint32Array(10));
+      let clave = letras[azar[0] % letras.length] + numeros[azar[1] % numeros.length];
+      for (let i = 2; i < 10; i++) clave += todos[azar[i] % todos.length];
+      return clave;
+    }
+
+    [formNuevo, formContrasena].forEach((form) => {
+      const campos = [form.elements.namedItem("contrasena"), form.elements.namedItem("confirmar")] as HTMLInputElement[];
+      const mostrar = form.querySelector<HTMLInputElement>("[data-mostrar]")!;
+
+      form.querySelector("[data-generar]")!.addEventListener("click", () => {
+        const clave = generarContrasena();
+        campos.forEach((c) => (c.value = clave));
+        mostrar.checked = true;
+        campos.forEach((c) => (c.type = "text")); // se ve para poder anotarla
+      });
+      mostrar.addEventListener("change", () => {
+        campos.forEach((c) => (c.type = mostrar.checked ? "text" : "password"));
+      });
+    });
+
+    // ---------- Tabla ----------
+    function pintar() {
+      cuerpoTabla.replaceChildren(
+        ...usuarios.map((u) => {
+          const fila = plantilla.content.firstElementChild!.cloneNode(true) as HTMLTableRowElement;
+          const parte = (n: string) => fila.querySelector<HTMLElement>(`[data-campo="${n}"]`)!;
+          const soyYo = u.id === miId;
+
+          parte("nombre").textContent = `${u.nombre} ${u.apellido}${soyYo ? " (tú)" : ""}`;
+          parte("usuario").textContent = u.usuario;
+          parte("rol").textContent = u.rol;
+          parte("estado").textContent = u.activo ? "Activo" : "Inactivo";
+          parte("estado").classList.add(...(u.activo ? ["bg-green-100", "text-green-700"] : ["bg-gray-200", "text-gray-600"]));
+          parte("registros").textContent = String(u.registros);
+
+          fila.querySelector('[data-accion="editar"]')!.addEventListener("click", () => abrirEditar(u));
+          fila.querySelector('[data-accion="contrasena"]')!.addEventListener("click", () => abrirContrasena(u));
+          const botonEliminar = fila.querySelector<HTMLButtonElement>('[data-accion="eliminar"]')!;
+          if (soyYo) botonEliminar.remove();
+          else botonEliminar.addEventListener("click", () => eliminar(u));
+          return fila;
+        }),
+      );
+      const activos = usuarios.filter((u) => u.activo).length;
+      contador.textContent = `${usuarios.length} usuarios · ${activos} activos`;
+    }
+
+    async function cargar() {
+      try {
+        const datos = await pedirJson<{ usuarios: Usuario[]; roles: Rol[]; miId: string }>("/admin/api/usuarios");
+        usuarios = datos.usuarios;
+        roles = datos.roles;
+        miId = datos.miId;
+
+        document.querySelectorAll<HTMLSelectElement>("[data-roles]").forEach((select) => {
+          select.replaceChildren(
+            new Option("Elige…", ""),
+            ...roles.map((r) => new Option(r.descripcion ? `${r.nombre} — ${r.descripcion}` : r.nombre, String(r.id))),
+          );
+        });
+        pintar();
+      } catch (error) {
+        cuerpoTabla.textContent = (error as Error).message;
+      }
+    }
+
+    // ---------- Nuevo ----------
+    $<HTMLButtonElement>("abrir-nuevo").addEventListener("click", () => {
+      prepararFormulario(formNuevo);
+      dialogoNuevo.showModal();
+    });
+
+    formNuevo.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      const crudos = Object.fromEntries(new FormData(formNuevo)) as Record<string, string>;
+      const resultado = esquemaUsuarioNuevo.safeParse(crudos);
+      const errores = resultado.success ? {} : erroresPorCampo(resultado.error.issues);
+
+      if (resultado.success && usuarios.some((u) => u.usuario === resultado.data.usuario)) {
+        errores.usuario = "Ese usuario ya existe. Elige otro.";
+      }
+      mostrarErrores(formNuevo, errores);
+      if (!resultado.success || Object.keys(errores).length > 0) return;
+
+      const boton = formNuevo.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      boton.disabled = true;
+      errorGeneral(formNuevo);
+      try {
+        const nuevo = await pedirJson<Usuario>("/admin/api/usuarios", { method: "POST", body: JSON.stringify(crudos) });
+        usuarios.push(nuevo);
+        usuarios.sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`, "es"));
+        pintar();
+        dialogoNuevo.close();
+        mostrarAviso(`✓ Usuario «${nuevo.usuario}» creado`);
+      } catch (error) {
+        errorGeneral(formNuevo, (error as Error).message);
+      } finally {
+        boton.disabled = false;
+      }
+    });
+
+    // ---------- Editar ----------
+    function abrirEditar(u: Usuario) {
+      prepararFormulario(formEditar);
+      seleccionado = u;
+      formEditar.querySelector("[data-usuario]")!.textContent = `Usuario: ${u.usuario}${u.id === miId ? " (tú)" : ""}`;
+      (formEditar.elements.namedItem("nombre") as HTMLInputElement).value = u.nombre;
+      (formEditar.elements.namedItem("apellido") as HTMLInputElement).value = u.apellido;
+      (formEditar.elements.namedItem("rolId") as HTMLSelectElement).value = String(u.rolId);
+      const activo = formEditar.elements.namedItem("activo") as HTMLInputElement;
+      activo.checked = u.activo;
+      activo.disabled = u.id === miId; // no puedes desactivarte
+      dialogoEditar.showModal();
+    }
+
+    formEditar.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      if (!seleccionado) return;
+      const datos = {
+        nombre: valor(formEditar, "nombre"),
+        apellido: valor(formEditar, "apellido"),
+        rolId: valor(formEditar, "rolId"),
+        activo: (formEditar.elements.namedItem("activo") as HTMLInputElement).checked,
+      };
+      const resultado = esquemaUsuarioEdicion.safeParse(datos);
+      mostrarErrores(formEditar, resultado.success ? {} : erroresPorCampo(resultado.error.issues));
+      if (!resultado.success) return;
+
+      const boton = formEditar.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      boton.disabled = true;
+      errorGeneral(formEditar);
+      try {
+        const guardado = await pedirJson<Usuario>(`/admin/api/usuarios/${seleccionado.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(resultado.data),
+        });
+        usuarios = usuarios.map((u) => (u.id === guardado.id ? guardado : u));
+        pintar();
+        dialogoEditar.close();
+        mostrarAviso("✓ Usuario actualizado");
+      } catch (error) {
+        errorGeneral(formEditar, (error as Error).message);
+      } finally {
+        boton.disabled = false;
+      }
+    });
+
+    // ---------- Contraseña ----------
+    function abrirContrasena(u: Usuario) {
+      prepararFormulario(formContrasena);
+      seleccionado = u;
+      formContrasena.querySelector("[data-usuario]")!.textContent = `Para: ${u.nombre} ${u.apellido} (${u.usuario})`;
+      dialogoContrasena.showModal();
+    }
+
+    formContrasena.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      if (!seleccionado) return;
+      const datos = { contrasena: valor(formContrasena, "contrasena"), confirmar: valor(formContrasena, "confirmar") };
+      const resultado = esquemaContrasena.safeParse(datos);
+      mostrarErrores(formContrasena, resultado.success ? {} : erroresPorCampo(resultado.error.issues));
+      if (!resultado.success) return;
+
+      const boton = formContrasena.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      boton.disabled = true;
+      errorGeneral(formContrasena);
+      try {
+        await pedirJson(`/admin/api/usuarios/${seleccionado.id}/contrasena`, {
+          method: "POST",
+          body: JSON.stringify(datos),
+        });
+        dialogoContrasena.close();
+        mostrarAviso(`✓ Contraseña de «${seleccionado.usuario}» cambiada`);
+      } catch (error) {
+        errorGeneral(formContrasena, (error as Error).message);
+      } finally {
+        boton.disabled = false;
+      }
+    });
+
+    // ---------- Eliminar ----------
+    async function eliminar(u: Usuario) {
+      if (u.registros > 0) {
+        alert(`${u.nombre} ${u.apellido} registró a ${u.registros} persona(s).\n\nDesactívalo (en Editar) en vez de eliminarlo, para no perder quién registró a quién.`);
+        return;
+      }
+      if (!confirm(`¿Eliminar la cuenta de ${u.nombre} ${u.apellido} (${u.usuario})?\n\nYa no podrá iniciar sesión. No se puede deshacer.`)) return;
+      try {
+        await pedirJson(`/admin/api/usuarios/${u.id}`, { method: "DELETE" });
+        usuarios = usuarios.filter((x) => x.id !== u.id);
+        pintar();
+        mostrarAviso("Usuario eliminado");
+      } catch (error) {
+        alert((error as Error).message);
+      }
+    }
+
+    // ---------- Eventos ----------
+    document.querySelectorAll<HTMLButtonElement>("[data-cerrar]").forEach((boton) => {
+      boton.addEventListener("click", () => boton.closest("dialog")?.close());
+    });
+
+    cargar();
+  }
+</script>

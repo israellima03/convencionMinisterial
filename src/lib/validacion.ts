@@ -1,5 +1,6 @@
 import { z } from "astro/zod";
 import { CARGOS, DEPARTAMENTOS, GENEROS } from "./opciones";
+import { idYoutube } from "./formato";
 
 // Letras (con tildes, ü y ñ) y espacios. Nada de números ni símbolos.
 const SOLO_LETRAS = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/;
@@ -140,3 +141,130 @@ export const esquemaMaterial = z.object({
     .max(150, "El nombre no puede tener más de 150 caracteres.")
     .transform((valor) => valor.replace(/\s+/g, " ")),
 });
+
+// ===================== INFORMES =====================
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
+export const esquemaInforme = z
+  .object({
+    titulo: z
+      .string()
+      .trim()
+      .min(3, "El título debe tener al menos 3 caracteres.")
+      .max(150, "El título no puede tener más de 150 caracteres.")
+      .regex(TEXTO_TITULO, "El título tiene símbolos no permitidos.")
+      .transform((valor) => valor.replace(/\s+/g, " ")),
+    ministerio: z
+      .string()
+      .trim()
+      .min(3, "Escribe el ministerio.")
+      .max(120, "El ministerio no puede tener más de 120 caracteres.")
+      .regex(TEXTO_CARGO, "El ministerio solo puede tener letras, espacios, puntos, comas y guiones.")
+      .transform((valor) => valor.replace(/\s+/g, " ")),
+    modoEncargado: z.enum(["registrado", "externo"], { message: "Elige quién presenta el informe." }),
+    encargadoId: z.string().optional(),
+    encargadoNombre: z.string().optional(),
+    encargadoApellido: z.string().optional(),
+    encargadoCargo: z
+      .string()
+      .trim()
+      .min(3, "Escribe el cargo del encargado.")
+      .max(120, "El cargo no puede tener más de 120 caracteres.")
+      .regex(TEXTO_CARGO, "El cargo solo puede tener letras, espacios, puntos, comas y guiones.")
+      .transform((valor) => valor.replace(/\s+/g, " ")),
+    fuente: z.enum(["youtube", "archivo"], { message: "Elige de dónde viene el video." }),
+    youtubeUrl: z
+      .string()
+      .trim()
+      .optional()
+      .transform((valor) => valor || null),
+  })
+  // Reglas que DEPENDEN de lo que se eligió
+  .superRefine((datos, ctx) => {
+    if (datos.modoEncargado === "registrado") {
+      if (!datos.encargadoId || !UUID.test(datos.encargadoId)) {
+        ctx.addIssue({ code: "custom", path: ["encargadoId"], message: "Elige al encargado de la lista." });
+      }
+    } else {
+      for (const campo of ["encargadoNombre", "encargadoApellido"] as const) {
+        const palabra = campo === "encargadoNombre" ? "nombre" : "apellido";
+        const resultado = textoPersona(palabra).safeParse(datos[campo] ?? "");
+        if (!resultado.success) {
+          ctx.addIssue({ code: "custom", path: [campo], message: resultado.error.issues[0].message });
+        }
+      }
+    }
+
+    if (datos.fuente === "youtube" && datos.youtubeUrl && !idYoutube(datos.youtubeUrl)) {
+      ctx.addIssue({ code: "custom", path: ["youtubeUrl"], message: "El enlace no es un video de YouTube válido." });
+    }
+  });
+
+export type DatosInforme = z.infer<typeof esquemaInforme>;
+
+// ----- Video subido -----
+export const VIDEO_MAX_MB = 50;
+const EXTENSIONES_VIDEO = ["mp4", "webm", "mov"];
+export const ACEPTA_VIDEO = ".mp4,.webm,.mov";
+
+/** El video es opcional; si viene, debe ser MP4/WEBM/MOV y de hasta 50 MB */
+export function validarVideo(archivo: { name: string; size: number } | null): string | null {
+  if (!archivo || archivo.size === 0) return null;
+  if (!EXTENSIONES_VIDEO.includes(extensionDe(archivo.name))) return "El video debe ser MP4, WEBM o MOV.";
+  if (archivo.size > VIDEO_MAX_MB * 1024 * 1024) {
+    return `El video no puede pesar más de ${VIDEO_MAX_MB} MB. Para videos más pesados, súbelo a YouTube y pega el enlace.`;
+  }
+  return null;
+}
+
+// ===================== USUARIOS DEL PANEL =====================
+
+const FORMATO_USUARIO = /^[a-z0-9._-]+$/;
+
+const contrasenaSegura = z
+  .string()
+  .min(8, "La contraseña debe tener al menos 8 caracteres.")
+  .max(72, "La contraseña no puede tener más de 72 caracteres.")
+  .regex(/[A-Za-z]/, "La contraseña debe tener al menos una letra.")
+  .regex(/\d/, "La contraseña debe tener al menos un número.");
+
+// Nombre, apellido y rol (para crear y para editar)
+const datosBaseUsuario = {
+  nombre: textoPersona("nombre"),
+  apellido: textoPersona("apellido"),
+  rolId: z.coerce.number().int().positive("Elige un rol."),
+};
+
+export const esquemaUsuarioNuevo = z
+  .object({
+    ...datosBaseUsuario,
+    usuario: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(3, "El usuario debe tener al menos 3 caracteres.")
+      .max(30, "El usuario no puede tener más de 30 caracteres.")
+      .regex(
+        FORMATO_USUARIO,
+        "El usuario solo puede tener letras minúsculas, números, punto, guion o guion bajo (sin espacios ni tildes).",
+      ),
+    contrasena: contrasenaSegura,
+    confirmar: z.string(),
+  })
+  .refine((datos) => datos.contrasena === datos.confirmar, {
+    path: ["confirmar"],
+    message: "Las contraseñas no coinciden.",
+  });
+
+export const esquemaUsuarioEdicion = z.object({
+  ...datosBaseUsuario,
+  activo: z.boolean(),
+});
+
+export const esquemaContrasena = z
+  .object({ contrasena: contrasenaSegura, confirmar: z.string() })
+  .refine((datos) => datos.contrasena === datos.confirmar, {
+    path: ["confirmar"],
+    message: "Las contraseñas no coinciden.",
+  });

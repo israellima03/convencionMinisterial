@@ -1,0 +1,514 @@
+---
+export const prerender = false;
+
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { MINISTERIOS_SUGERIDOS } from "../../lib/opciones";
+import { VIDEO_MAX_MB, ACEPTA_VIDEO } from "../../lib/validacion";
+
+const usuario = Astro.locals.usuario!;
+const puedeGestionar = usuario.permisos.includes("informes.gestionar");
+
+const campo =
+  "mt-1 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 font-normal outline-none focus:border-rojo focus:ring-2 focus:ring-rojo/20";
+const etiqueta = "block text-sm font-semibold text-gray-700";
+const error = "mt-1 hidden text-xs font-normal text-rojo";
+const opcion =
+  "flex cursor-pointer items-center gap-2 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 has-[:checked]:border-rojo has-[:checked]:bg-rojo/5 has-[:checked]:text-rojo";
+---
+
+<AdminLayout titulo="Informes">
+  {!puedeGestionar ? (
+    <p class="rounded-3xl bg-white p-8 text-gray-600 shadow-sm">
+      Tu rol <strong class="text-rojo capitalize">{usuario.rol}</strong> no tiene acceso a los informes.
+    </p>
+  ) : (
+    <div id="panel-informes" class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <input
+          id="buscar"
+          type="search"
+          placeholder="Buscar por ministerio, título o encargado…"
+          class="w-full sm:w-80 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-rojo"
+        />
+        <button
+          type="button"
+          id="abrir-nuevo"
+          class="inline-flex items-center gap-2 rounded-xl bg-rojo px-6 py-3 font-titulo font-bold text-white shadow-lg shadow-rojo/20 transition hover:bg-rojo-oscuro"
+        >
+          <span class="text-xl leading-none">+</span> Nuevo informe
+        </button>
+      </div>
+
+      <p id="contador" class="text-sm text-gray-500"></p>
+      <div id="lista" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <p class="text-gray-400">Cargando…</p>
+      </div>
+      <p id="lista-vacia" class="hidden rounded-3xl bg-white p-8 text-center text-gray-500 shadow-sm">
+        No hay informes con esa búsqueda.
+      </p>
+    </div>
+  )}
+
+    <!-- Sugerencias del campo Ministerio -->
+  <datalist id="lista-ministerios">
+    {MINISTERIOS_SUGERIDOS.map((m) => <option value={m} />)}
+  </datalist>
+
+  <!-- ===== VENTANA: NUEVO / EDITAR INFORME ===== -->
+  <dialog id="dialogo-informe" class="m-auto w-[calc(100%-2rem)] max-w-xl rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+    <form id="formulario-informe" novalidate class="relative p-6 md:p-8">
+      <button type="button" data-cerrar aria-label="Cerrar" class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-rojo">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <h2 id="titulo-formulario" class="pr-10 font-titulo font-black text-2xl text-indigo">Nuevo informe</h2>
+
+      <div class="mt-6 space-y-5">
+        <!-- Datos del informe -->
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class={`${etiqueta} sm:col-span-2`}>Título
+            <input name="titulo" maxlength="150" placeholder="Ej: Informe anual del Ministerio de Damas" class={campo} />
+            <span data-error-de="titulo" class={error}></span>
+          </label>
+          <label class={`${etiqueta} sm:col-span-2`}>Ministerio
+            <input name="ministerio" maxlength="120" list="lista-ministerios" placeholder="Escribe o elige uno" class={campo} />
+            <span data-error-de="ministerio" class={error}></span>
+          </label>
+        </div>
+
+        <!-- ¿Quién presenta? -->
+        <fieldset>
+          <legend class="text-sm font-semibold text-gray-700">¿Quién presenta el informe?</legend>
+          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+            <label class={opcion}><input type="radio" name="modoEncargado" value="registrado" class="accent-rojo" /> Está registrado</label>
+            <label class={opcion}><input type="radio" name="modoEncargado" value="externo" class="accent-rojo" /> Escribir a mano</label>
+          </div>
+          <span data-error-de="modoEncargado" class={error}></span>
+        </fieldset>
+
+        <div id="bloque-registrado" class="hidden space-y-2">
+          <input id="buscar-registrado" type="search" placeholder="Buscar registrado por nombre…" class={campo} />
+          <select name="encargadoId" size="5" class={`${campo} h-auto`}></select>
+          <span data-error-de="encargadoId" class={error}></span>
+        </div>
+
+        <div id="bloque-externo" class="hidden grid gap-4 sm:grid-cols-2">
+          <label class={etiqueta}>Nombre
+            <input name="encargadoNombre" maxlength="50" autocomplete="off" class={campo} />
+            <span data-error-de="encargadoNombre" class={error}></span>
+          </label>
+          <label class={etiqueta}>Apellido
+            <input name="encargadoApellido" maxlength="50" autocomplete="off" class={campo} />
+            <span data-error-de="encargadoApellido" class={error}></span>
+          </label>
+        </div>
+
+        <label class={etiqueta}>Cargo del encargado
+          <input name="encargadoCargo" maxlength="120" placeholder="Ej: Directora Nacional" class={campo} />
+          <span data-error-de="encargadoCargo" class={error}></span>
+        </label>
+
+        <!-- ¿De dónde viene el video? -->
+        <fieldset>
+          <legend class="text-sm font-semibold text-gray-700">¿De dónde viene el video?</legend>
+          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+            <label class={opcion}><input type="radio" name="fuente" value="youtube" class="accent-rojo" /> Enlace de YouTube</label>
+            <label class={opcion}><input type="radio" name="fuente" value="archivo" class="accent-rojo" /> Subir video</label>
+          </div>
+          <span data-error-de="fuente" class={error}></span>
+          <p class="mt-1 text-xs text-gray-400">Puedes dejar el video vacío y agregarlo después.</p>
+        </fieldset>
+
+        <div id="bloque-youtube" class="hidden space-y-2">
+          <input name="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=…" class={campo} />
+          <span data-error-de="youtubeUrl" class={error}></span>
+          <img id="vista-youtube" alt="Vista previa del video" class="hidden aspect-video w-full rounded-xl object-cover" />
+        </div>
+
+        <div id="bloque-archivo" class="hidden space-y-2">
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-indigo transition hover:border-rojo">
+            Elegir video
+            <input name="video" type="file" accept={ACEPTA_VIDEO} class="sr-only" />
+          </label>
+          <p id="video-elegido" class="text-xs text-gray-500">MP4, WEBM o MOV · máximo {VIDEO_MAX_MB} MB</p>
+          <label id="opcion-quitar-video" class="hidden items-center gap-2 text-xs text-gray-600">
+            <input type="checkbox" name="quitarVideo" value="true" /> Quitar el video actual
+          </label>
+          <span data-error-de="video" class={error}></span>
+
+          <div id="progreso" class="hidden">
+            <div class="h-2 overflow-hidden rounded-full bg-gray-100">
+              <div id="barra" class="h-full w-0 rounded-full bg-rojo transition-all"></div>
+            </div>
+            <p id="porcentaje" class="mt-1 text-xs font-semibold text-indigo">Subiendo… 0%</p>
+          </div>
+        </div>
+      </div>
+
+      <p id="error-general" class="mt-4 hidden rounded-xl bg-rojo/10 px-4 py-3 text-sm text-rojo-oscuro" role="alert"></p>
+
+      <div class="mt-8 flex justify-end gap-3">
+        <button type="button" data-cerrar class="rounded-xl px-5 py-2.5 font-semibold text-gray-600 hover:bg-gray-100">Cancelar</button>
+        <button type="submit" id="boton-guardar" class="rounded-xl bg-rojo px-6 py-2.5 font-bold text-white hover:bg-rojo-oscuro disabled:opacity-60">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <p id="aviso" class="fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 rounded-full bg-indigo px-6 py-3 text-sm font-semibold text-white shadow-xl" role="status"></p>
+
+  <!-- Molde de una tarjeta -->
+  <template id="plantilla-tarjeta">
+    <article class="overflow-hidden rounded-2xl bg-white shadow-sm">
+      <div data-campo="video" class="relative grid aspect-video place-items-center bg-linear-to-br from-indigo to-indigo-oscuro text-center"></div>
+      <div class="p-5">
+        <span data-campo="ministerio" class="inline-block rounded-full bg-rojo/10 px-3 py-0.5 text-xs font-semibold text-rojo"></span>
+        <h3 data-campo="titulo" class="mt-3 font-titulo font-bold leading-snug text-indigo"></h3>
+        <p data-campo="encargado" class="mt-2 text-sm text-gray-700"></p>
+        <p data-campo="cargo" class="text-xs text-gray-500"></p>
+        <div class="mt-4 flex gap-2">
+          <button type="button" data-accion="editar" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-indigo hover:bg-indigo/10">Editar</button>
+          <button type="button" data-accion="eliminar" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-rojo hover:bg-rojo/10">Eliminar</button>
+        </div>
+      </div>
+    </article>
+  </template>
+</AdminLayout>
+
+<script>
+  import { esquemaInforme, validarVideo } from "../../lib/validacion";
+  import {
+    pedirJson, erroresPorCampo, mostrarErrores, mostrarAviso, subirConProgreso,
+  } from "../../lib/panel";
+  import { idYoutube, formatearTamano } from "../../lib/formato";
+
+  type Informe = {
+    id: string;
+    titulo: string;
+    ministerio: string;
+    encargadoId: string | null;
+    encargadoNombre: string | null;
+    encargadoApellido: string | null;
+    encargadoCargo: string;
+    fuente: "youtube" | "archivo";
+    youtubeUrl: string | null;
+    videoUrl: string | null;
+    videoPublico: string | null;
+  };
+  type Registrado = { id: string; nombre: string; apellido: string; iglesia: string };
+
+  if (document.getElementById("panel-informes")) iniciar();
+
+  function iniciar() {
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const buscar = $<HTMLInputElement>("buscar");
+    const lista = $<HTMLDivElement>("lista");
+    const listaVacia = $<HTMLParagraphElement>("lista-vacia");
+    const contador = $<HTMLParagraphElement>("contador");
+    const plantilla = $<HTMLTemplateElement>("plantilla-tarjeta");
+
+    const dialogo = $<HTMLDialogElement>("dialogo-informe");
+    const formulario = $<HTMLFormElement>("formulario-informe");
+    const titulo = $<HTMLHeadingElement>("titulo-formulario");
+    const errorGeneral = $<HTMLParagraphElement>("error-general");
+    const botonGuardar = $<HTMLButtonElement>("boton-guardar");
+    const bloqueRegistrado = $<HTMLDivElement>("bloque-registrado");
+    const bloqueExterno = $<HTMLDivElement>("bloque-externo");
+    const bloqueYoutube = $<HTMLDivElement>("bloque-youtube");
+    const bloqueArchivo = $<HTMLDivElement>("bloque-archivo");
+    const buscarRegistrado = $<HTMLInputElement>("buscar-registrado");
+    const vistaYoutube = $<HTMLImageElement>("vista-youtube");
+    const videoElegido = $<HTMLParagraphElement>("video-elegido");
+    const opcionQuitarVideo = $<HTMLLabelElement>("opcion-quitar-video");
+    const progreso = $<HTMLDivElement>("progreso");
+    const barra = $<HTMLDivElement>("barra");
+    const porcentaje = $<HTMLParagraphElement>("porcentaje");
+
+    const campo = <T extends Element | RadioNodeList>(nombre: string) =>
+      formulario.elements.namedItem(nombre) as unknown as T;
+    const selectEncargado = campo<HTMLSelectElement>("encargadoId");
+    const campoVideo = campo<HTMLInputElement>("video");
+    const campoYoutube = campo<HTMLInputElement>("youtubeUrl");
+    const radio = (nombre: string) => campo<RadioNodeList>(nombre).value;
+
+    let informes: Informe[] = [];
+    let registrados: Registrado[] = [];
+    let editando: Informe | null = null;
+    let intento = false;
+    let subiendo = false;
+
+    const nombreEncargado = (i: Informe) =>
+      [i.encargadoNombre, i.encargadoApellido].filter(Boolean).join(" ") || "Por confirmar";
+
+    // ---------- Tarjetas ----------
+    function pintarVideo(contenedor: HTMLElement, informe: Informe) {
+      contenedor.replaceChildren();
+      const id = informe.youtubeUrl ? idYoutube(informe.youtubeUrl) : null;
+
+      if (informe.fuente === "youtube" && id) {
+        const enlace = document.createElement("a");
+        enlace.href = informe.youtubeUrl!;
+        enlace.target = "_blank";
+        enlace.rel = "noopener noreferrer";
+        enlace.className = "block h-full w-full";
+        const img = document.createElement("img");
+        img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+        img.alt = "";
+        img.className = "h-full w-full object-cover";
+        enlace.append(img);
+        contenedor.append(enlace);
+      } else {
+        const texto = document.createElement("p");
+        texto.className = "font-condensada text-xs uppercase tracking-[0.3em] text-oro";
+        texto.textContent = informe.fuente === "archivo" && informe.videoPublico ? "▶ Video subido" : "Próximamente";
+        contenedor.append(texto);
+      }
+    }
+
+    function pintar() {
+      const filtro = buscar.value.trim().toLowerCase();
+      const visibles = informes.filter((i) =>
+        `${i.ministerio} ${i.titulo} ${nombreEncargado(i)}`.toLowerCase().includes(filtro),
+      );
+
+      lista.replaceChildren(
+        ...visibles.map((informe) => {
+          const tarjeta = plantilla.content.firstElementChild!.cloneNode(true) as HTMLElement;
+          const parte = (n: string) => tarjeta.querySelector<HTMLElement>(`[data-campo="${n}"]`)!;
+          pintarVideo(parte("video"), informe);
+          parte("ministerio").textContent = informe.ministerio;
+          parte("titulo").textContent = informe.titulo;
+          parte("encargado").textContent = nombreEncargado(informe);
+          parte("cargo").textContent = informe.encargadoCargo;
+          tarjeta.querySelector('[data-accion="editar"]')!.addEventListener("click", () => abrir(informe));
+          tarjeta.querySelector('[data-accion="eliminar"]')!.addEventListener("click", () => eliminar(informe));
+          return tarjeta;
+        }),
+      );
+
+      listaVacia.classList.toggle("hidden", visibles.length > 0);
+      contador.textContent = `${visibles.length} de ${informes.length} informes`;
+    }
+
+    async function cargar() {
+      try {
+        const datos = await pedirJson<{ informes: Informe[]; registrados: Registrado[] }>("/admin/api/informes");
+        informes = datos.informes;
+        registrados = datos.registrados;
+        pintar();
+      } catch (error) {
+        lista.textContent = (error as Error).message;
+      }
+    }
+
+    // ---------- Partes del formulario que aparecen/desaparecen ----------
+    function llenarRegistrados(filtro = "", elegido = selectEncargado.value) {
+      const texto = filtro.trim().toLowerCase();
+      const visibles = registrados.filter((r) =>
+        `${r.nombre} ${r.apellido} ${r.iglesia}`.toLowerCase().includes(texto),
+      );
+      selectEncargado.replaceChildren(
+        ...visibles.map((r) => new Option(`${r.nombre} ${r.apellido} · ${r.iglesia}`, r.id)),
+      );
+      if (registrados.length === 0) {
+        selectEncargado.append(new Option("No hay registrados que puedas ver", ""));
+      }
+      selectEncargado.value = elegido;
+    }
+
+    function actualizarBloques() {
+      const modo = radio("modoEncargado");
+      bloqueRegistrado.classList.toggle("hidden", modo !== "registrado");
+      bloqueExterno.classList.toggle("hidden", modo !== "externo");
+
+      const fuente = radio("fuente");
+      bloqueYoutube.classList.toggle("hidden", fuente !== "youtube");
+      bloqueArchivo.classList.toggle("hidden", fuente !== "archivo");
+    }
+
+    function actualizarVistaYoutube() {
+      const id = campoYoutube.value.trim() ? idYoutube(campoYoutube.value.trim()) : null;
+      vistaYoutube.classList.toggle("hidden", !id);
+      if (id) vistaYoutube.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    }
+
+    // ---------- Validación ----------
+    function leer() {
+      return {
+        titulo: campo<HTMLInputElement>("titulo").value,
+        ministerio: campo<HTMLInputElement>("ministerio").value,
+        modoEncargado: radio("modoEncargado"),
+        encargadoId: selectEncargado.value,
+        encargadoNombre: campo<HTMLInputElement>("encargadoNombre").value,
+        encargadoApellido: campo<HTMLInputElement>("encargadoApellido").value,
+        encargadoCargo: campo<HTMLInputElement>("encargadoCargo").value,
+        fuente: radio("fuente"),
+        youtubeUrl: campoYoutube.value,
+      };
+    }
+
+    function validar() {
+      const resultado = esquemaInforme.safeParse(leer());
+      const errores = resultado.success ? {} : erroresPorCampo(resultado.error.issues);
+
+      if (radio("fuente") === "archivo") {
+        const errorVideo = validarVideo(campoVideo.files?.[0] ?? null);
+        if (errorVideo) errores.video = errorVideo;
+      }
+
+      if (resultado.success) {
+        const repetido = informes.find(
+          (i) => i.id !== editando?.id && i.ministerio.toLowerCase() === resultado.data.ministerio.toLowerCase(),
+        );
+        if (repetido) errores.ministerio = `Ya existe un informe para ese ministerio: «${repetido.titulo}».`;
+      }
+      return { resultado, errores };
+    }
+
+    // ---------- Abrir ----------
+    function abrir(informe?: Informe) {
+      formulario.reset();
+      mostrarErrores(formulario, {});
+      errorGeneral.classList.add("hidden");
+      progreso.classList.add("hidden");
+      intento = false;
+      editando = informe ?? null;
+      titulo.textContent = informe ? "Editar informe" : "Nuevo informe";
+      buscarRegistrado.value = "";
+      videoElegido.textContent = "MP4, WEBM o MOV · máximo 50 MB";
+
+      if (informe) {
+        campo<HTMLInputElement>("titulo").value = informe.titulo;
+        campo<HTMLInputElement>("ministerio").value = informe.ministerio;
+        campo<RadioNodeList>("modoEncargado").value = informe.encargadoId ? "registrado" : "externo";
+        campo<HTMLInputElement>("encargadoNombre").value = informe.encargadoId ? "" : informe.encargadoNombre ?? "";
+        campo<HTMLInputElement>("encargadoApellido").value = informe.encargadoId ? "" : informe.encargadoApellido ?? "";
+        campo<HTMLInputElement>("encargadoCargo").value = informe.encargadoCargo;
+        campo<RadioNodeList>("fuente").value = informe.fuente;
+        campoYoutube.value = informe.youtubeUrl ?? "";
+        if (informe.videoPublico) videoElegido.textContent = "Ya tiene un video subido. Elige otro para reemplazarlo.";
+      }
+
+      llenarRegistrados("", informe?.encargadoId ?? "");
+      const tieneVideo = Boolean(informe?.videoPublico);
+      opcionQuitarVideo.classList.toggle("hidden", !tieneVideo);
+      opcionQuitarVideo.classList.toggle("flex", tieneVideo);
+
+      actualizarBloques();
+      actualizarVistaYoutube();
+      dialogo.showModal();
+    }
+
+    // ---------- Reacciones mientras llena ----------
+    formulario.addEventListener("change", (evento) => {
+      const nombre = (evento.target as HTMLInputElement).name;
+      if (nombre === "modoEncargado" || nombre === "fuente") actualizarBloques();
+
+      if (nombre === "video") {
+        const archivo = campoVideo.files?.[0];
+        if (archivo) videoElegido.textContent = `${archivo.name} · ${formatearTamano(archivo.size)}`;
+      }
+      if (intento) mostrarErrores(formulario, validar().errores);
+    });
+
+    formulario.addEventListener("input", () => {
+      actualizarVistaYoutube();
+      if (intento) mostrarErrores(formulario, validar().errores);
+    });
+
+    buscarRegistrado.addEventListener("input", () => llenarRegistrados(buscarRegistrado.value));
+
+    dialogo.addEventListener("cancel", (evento) => {
+      if (subiendo) evento.preventDefault();
+    });
+
+    // ---------- Guardar ----------
+    formulario.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      intento = true;
+
+      const { resultado, errores } = validar();
+      mostrarErrores(formulario, errores);
+      if (!resultado.success || Object.keys(errores).length > 0) {
+        formulario.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        return;
+      }
+
+      subiendo = true;
+      botonGuardar.disabled = true;
+      botonGuardar.textContent = "Guardando…";
+      errorGeneral.classList.add("hidden");
+
+      try {
+        const cuerpo: Record<string, unknown> = {
+          ...leer(),
+          quitarVideo: campo<HTMLInputElement>("quitarVideo").checked,
+        };
+
+        // Si eligieron un video: subirlo DIRECTO a Storage
+        const archivo = radio("fuente") === "archivo" ? campoVideo.files?.[0] : undefined;
+        if (archivo) {
+          progreso.classList.remove("hidden");
+          barra.style.width = "0%";
+          const { ruta, url } = await pedirJson<{ ruta: string; url: string }>("/admin/api/informes/subida", {
+            method: "POST",
+            body: JSON.stringify({ nombreArchivo: archivo.name, tamano: archivo.size }),
+          });
+          await subirConProgreso(url, archivo, (avance) => {
+            barra.style.width = `${avance}%`;
+            porcentaje.textContent = `Subiendo… ${avance}%`;
+          });
+          porcentaje.textContent = "Guardando…";
+          cuerpo.videoRuta = ruta;
+        }
+
+        const guardado = await pedirJson<Informe>(
+          editando ? `/admin/api/informes/${editando.id}` : "/admin/api/informes",
+          { method: editando ? "PATCH" : "POST", body: JSON.stringify(cuerpo) },
+        );
+
+        if (editando) {
+          informes = informes.map((i) => (i.id === guardado.id ? guardado : i));
+          mostrarAviso("✓ Informe actualizado");
+        } else {
+          informes.push(guardado);
+          mostrarAviso(`✓ Informe de ${guardado.ministerio} creado`);
+        }
+        informes.sort((a, b) => a.ministerio.localeCompare(b.ministerio, "es"));
+        pintar();
+        dialogo.close();
+      } catch (error) {
+        errorGeneral.textContent = (error as Error).message;
+        errorGeneral.classList.remove("hidden");
+        progreso.classList.add("hidden");
+      } finally {
+        subiendo = false;
+        botonGuardar.disabled = false;
+        botonGuardar.textContent = "Guardar";
+      }
+    });
+
+    // ---------- Eliminar ----------
+    async function eliminar(informe: Informe) {
+      const extra = informe.videoPublico ? "\n\nTambién se eliminará el video subido." : "";
+      if (!confirm(`¿Eliminar el informe de ${informe.ministerio}?${extra}\n\nNo se puede deshacer.`)) return;
+      try {
+        await pedirJson(`/admin/api/informes/${informe.id}`, { method: "DELETE" });
+        informes = informes.filter((i) => i.id !== informe.id);
+        pintar();
+        mostrarAviso("Informe eliminado");
+      } catch (error) {
+        alert((error as Error).message);
+      }
+    }
+
+    // ---------- Eventos de la página ----------
+    $<HTMLButtonElement>("abrir-nuevo").addEventListener("click", () => abrir());
+    buscar.addEventListener("input", pintar);
+    document.querySelectorAll<HTMLButtonElement>("[data-cerrar]").forEach((boton) => {
+      boton.addEventListener("click", () => {
+        if (!subiendo) boton.closest("dialog")?.close();
+      });
+    });
+
+    cargar();
+  }
+</script>

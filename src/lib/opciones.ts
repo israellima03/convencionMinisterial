@@ -28,3 +28,23 @@ export const nombreGenero: Record<Enums["genero"], string> = {
   masculino: "Masculino",
   femenino: "Femenino",
 };
+
+// Sugerencias para el campo "Ministerio" de los informes (del programa oficial)
+export const MINISTERIOS_SUGERIDOS = [
+  "Caballeros y Familia",
+  "Damas",
+  "Jóvenes",
+  "Adolescentes",
+  "Niños",
+  "Oración",
+  "Cosecha",
+  "MDLD",
+  "Servicio Social",
+  "Mayordomía y Tesorería",
+  "Supervisión La Paz",
+  "Supervisión Oruro",
+  "Supervisión Cochabamba",
+  "Supervisión Región Oriente",
+  "Supervisión Región Sur",
+  "Supervisión Potosí",
+];
