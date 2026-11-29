@@ -1,46 +1,32 @@
-# Astro Starter Kit: Basics
+# 44° Convención Ministerial · IDP Bolivia
 
-```sh
-npm create astro@latest -- --template basics
-```
+Sitio de la 44° Convención Ministerial de la Iglesia de Dios de la Profecía Bolivia («TESTIFIQUEMOS», 1 al 3 de diciembre de 2026).
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+- **Sitio público** (`/`): programa, expositores y materiales, informes, comisiones y ubicación.
+- **Panel administrativo** (`/admin`): registro de participantes, expositores, eventos y materiales, informes y usuarios.
 
-## 🚀 Project Structure
+## Tecnologías
 
-Inside of your Astro project, you'll see the following folders and files:
+Astro 7 · Tailwind CSS 4 · Supabase (PostgreSQL, Auth y Storage) · Vercel
 
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
-```
+## Variables de entorno
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+Copia `.env.example` a `.env` y completa los valores desde Supabase (Project Settings → API Keys):
 
-## 🧞 Commands
+| Variable | Uso |
+|---|---|
+| `SUPABASE_URL` | URL del proyecto |
+| `SUPABASE_ANON_KEY` | Clave pública (publishable) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta: solo en el servidor, nunca con prefijo `PUBLIC_` ni en Git |
 
-All commands are run from the root of the project, from a terminal:
+## Comandos
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+| Comando | Acción |
+|---|---|
+| `npm install` | Instala las dependencias |
+| `npm run dev` | Servidor local en `localhost:4321` |
+| `npm run build` | Compila para producción |
 
-## 👀 Want to learn more?
+---
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Desarrollado por **Contech** · cel. 68319277

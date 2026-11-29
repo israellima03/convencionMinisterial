@@ -1,0 +1,725 @@
+---
+export const prerender = false;
+
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import {
+  CARGOS, DEPARTAMENTOS, GENEROS,
+  nombreCargo, nombreDepartamento, nombreGenero,
+} from "../../lib/opciones";
+
+const usuario = Astro.locals.usuario!;
+const puede = (permiso: string) => usuario.permisos.includes(permiso);
+const puedeVer = puede("registrados.ver");
+const puedeCrear = puede("registrados.crear");
+const puedeEditar = puede("registrados.editar");
+const puedeEliminar = puede("registrados.eliminar");
+const puedeExportar = puede("registrados.exportar");
+
+// Clases repetidas
+const campo =
+  "mt-1 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 font-normal outline-none focus:border-rojo focus:ring-2 focus:ring-rojo/20";
+const etiqueta = "block text-sm font-semibold text-gray-700";
+const filtro =
+  "w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-rojo";
+---
+
+<AdminLayout titulo={`Hola, ${usuario.nombre}`}>
+  {!puedeVer ? (
+    <p class="rounded-3xl bg-white p-8 text-gray-600 shadow-sm">
+      Tu rol <strong class="text-rojo capitalize">{usuario.rol}</strong> no tiene acceso al registro de participantes.
+    </p>
+  ) : (
+    <div
+      id="panel-registro"
+      data-puede-editar={String(puedeEditar)}
+      data-puede-eliminar={String(puedeEliminar)}
+      class="space-y-8"
+    >
+      <!-- ===== 1. CUADROS DE RESUMEN ===== -->
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <label for="agrupar" class="text-sm font-semibold text-gray-600">Ver por</label>
+            <select id="agrupar" class="rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-indigo outline-none focus:border-rojo">
+              <option value="departamento">Departamento</option>
+              <option value="cargo">Cargo</option>
+              <option value="genero">Género</option>
+            </select>
+          </div>
+
+          {puedeCrear && (
+            <button
+              type="button"
+              id="abrir-registro"
+              class="inline-flex items-center gap-2 rounded-xl bg-rojo px-6 py-3 font-titulo font-bold text-white shadow-lg shadow-rojo/20 transition hover:bg-rojo-oscuro"
+            >
+              <span class="text-xl leading-none">+</span> Registrar
+            </button>
+          )}
+        </div>
+
+        <div id="tarjetas" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <p class="text-gray-400">Cargando…</p>
+        </div>
+      </section>
+
+      <!-- ===== 2. TABLA DE INSCRITOS ===== -->
+      <section class="overflow-hidden rounded-3xl bg-white shadow-sm">
+        <div class="border-b border-gray-100 p-5">
+          <h2 class="font-titulo font-bold text-lg text-indigo">Inscritos</h2>
+
+          <!-- Filtros (combos) -->
+          <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <input id="buscar" type="search" placeholder="Buscar nombre o iglesia…" class={`${filtro} lg:col-span-2`} />
+
+            <select id="filtro-departamento" class={filtro}>
+              <option value="">Todos los departamentos</option>
+              {DEPARTAMENTOS.map((d) => <option value={d}>{nombreDepartamento[d]}</option>)}
+            </select>
+
+            <select id="filtro-cargo" class={filtro}>
+              <option value="">Todos los cargos</option>
+              {CARGOS.map((c) => <option value={c}>{nombreCargo[c]}</option>)}
+            </select>
+
+            <select id="filtro-genero" class={filtro}>
+              <option value="">Todos los géneros</option>
+              {GENEROS.map((g) => <option value={g}>{nombreGenero[g]}</option>)}
+            </select>
+
+            <!-- Se llena con los nombres de quienes registraron -->
+            <select id="filtro-registrador" class={filtro}>
+              <option value="">Registrado por: todos</option>
+            </select>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p id="contador" class="text-sm text-gray-500"></p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="limpiar-filtros" class="rounded-xl px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100">
+                Limpiar filtros
+              </button>
+              {puedeExportar && (
+                <button
+                  type="button"
+                  id="descargar-pdf"
+                  class="inline-flex items-center gap-2 rounded-xl bg-indigo px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-oscuro disabled:opacity-60"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" />
+                  </svg>
+                  Descargar PDF
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[1000px] text-left text-sm">
+            <thead class="bg-indigo/5 text-xs uppercase tracking-wider text-indigo">
+              <tr>
+                <th class="px-4 py-3">Nombre</th>
+                <th class="px-4 py-3">Género</th>
+                <th class="px-4 py-3">Cargo</th>
+                <th class="px-4 py-3">Departamento</th>
+                <th class="px-4 py-3">Iglesia</th>
+                <th class="px-4 py-3">Teléfono</th>
+                <th class="px-4 py-3">Registrado por</th>
+                <th class="px-4 py-3">Fecha</th>
+                <th class="px-4 py-3 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="cuerpo-tabla"></tbody>
+          </table>
+        </div>
+        <p id="tabla-vacia" class="hidden p-8 text-center text-gray-500">No hay inscritos con esos filtros.</p>
+      </section>
+    </div>
+  )}
+
+
+
+  <!-- ===== VENTANA 1: FORMULARIO (registrar o editar) ===== -->
+  <dialog id="dialogo-formulario" class="m-auto w-[calc(100%-2rem)] max-w-xl rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+    <form id="formulario-registro" novalidate class="relative p-6 md:p-8">
+      <!-- X para cerrar (arriba a la derecha) -->
+      <button type="button" data-cerrar aria-label="Cerrar" class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-rojo">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+
+      <h2 id="titulo-formulario" class="pr-10 font-titulo font-black text-2xl text-indigo">Registrar participante</h2>
+      <p class="mt-1 text-sm text-gray-500">Llena los datos y presiona el botón para continuar.</p>
+
+      <div class="mt-6 grid gap-4 sm:grid-cols-2">
+        <label class={etiqueta}>Nombre
+          <input name="nombre" maxlength="50" autocomplete="off" class={campo} />
+          <span data-error-de="nombre" class="mt-1 hidden text-xs font-normal text-rojo"></span>
+        </label>
+        <label class={etiqueta}>Apellido
+          <input name="apellido" maxlength="50" autocomplete="off" class={campo} />
+          <span data-error-de="apellido" class="mt-1 hidden text-xs font-normal text-rojo"></span>
+        </label>
+
+        <label class={etiqueta}>Género
+          <select name="genero" class={campo}>
+            <option value="">Elige…</option>
+            {GENEROS.map((g) => <option value={g}>{nombreGenero[g]}</option>)}
+          </select>
+          <span data-error-de="genero" class="mt-1 hidden text-xs font-normal text-rojo"></span>
+        </label>
+        <label class={etiqueta}>Cargo
+          <select name="cargo" class={campo}>
+            <option value="">Elige…</option>
+            {CARGOS.map((c) => <option value={c}>{nombreCargo[c]}</option>)}
+          </select>
+          <span data-error-de="cargo" class="mt-1 hidden text-xs font-normal text-rojo"></span>
+        </label>
+
+        <label class={`${etiqueta} sm:col-span-2`}>Departamento / Región
+          <select name="departamento" class={campo}>
+            <option value="">Elige…</option>
+            {DEPARTAMENTOS.map((d) => <option value={d}>{nombreDepartamento[d]}</option>)}
+          </select>
+          <span data-error-de="departamento" class="mt-1 hidden text-xs font-normal text-rojo"></span>
+        </label>
+
+        <label class={`${etiqueta} sm:col-span-2`}>Iglesia
+          <input name="iglesia" maxlength="100" class={campo} />
+          <span data-error-de="iglesia" class="mt-1 hidden text-xs font-normal text-rojo"></span>
+        </label>
+        <label class={`${etiqueta} sm:col-span-2`}>Teléfono <span class="font-normal text-gray-400">(opcional, 8 números)</span>
+          <input name="telefono" type="tel" inputmode="numeric" maxlength="8" placeholder="70000000" class={campo} />
+          <span data-error-de="telefono" class="mt-1 hidden text-xs font-normal text-rojo"></span>
+        </label>
+      </div>
+
+      <div class="mt-8 flex justify-end gap-3">
+        <button type="button" data-cerrar class="rounded-xl px-5 py-2.5 font-semibold text-gray-600 hover:bg-gray-100">Cancelar</button>
+        <button type="submit" id="boton-enviar" class="rounded-xl bg-rojo px-6 py-2.5 font-bold text-white hover:bg-rojo-oscuro">Registrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== VENTANA 2: CONFIRMAR DATOS ===== -->
+  <dialog id="dialogo-confirmar" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+    <div class="relative p-6 md:p-8">
+      <!-- X para cerrar (arriba a la derecha) -->
+      <button type="button" data-cerrar aria-label="Cerrar" class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-rojo">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+
+      <h2 id="titulo-confirmar" class="pr-10 font-titulo font-black text-2xl text-indigo">Confirma los datos</h2>
+      <p class="mt-1 text-sm text-gray-500">Revisa que todo esté bien antes de guardar.</p>
+
+      <dl id="resumen-datos" class="mt-6 divide-y divide-gray-100 rounded-2xl bg-fondo px-4"></dl>
+      <p id="error-confirmar" class="mt-4 hidden rounded-xl bg-rojo/10 px-4 py-3 text-sm text-rojo-oscuro" role="alert"></p>
+
+      <div class="mt-8 flex justify-end gap-3">
+        <button type="button" id="boton-corregir" class="rounded-xl px-5 py-2.5 font-semibold text-gray-600 hover:bg-gray-100">Corregir</button>
+        <button type="button" id="boton-confirmar" class="rounded-xl bg-indigo px-6 py-2.5 font-bold text-white hover:bg-indigo-oscuro disabled:opacity-60">
+          Datos correctos
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <p id="aviso" class="fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 rounded-full bg-indigo px-6 py-3 text-sm font-semibold text-white shadow-xl" role="status"></p>
+
+  <!-- Molde de una fila -->
+  <template id="plantilla-fila">
+    <tr class="border-t border-gray-100 hover:bg-fondo/60">
+      <td class="px-4 py-3 font-semibold text-gray-900" data-campo="nombre"></td>
+      <td class="px-4 py-3" data-campo="genero"></td>
+      <td class="px-4 py-3"><span class="rounded-full bg-indigo/10 px-2.5 py-0.5 text-xs font-semibold text-indigo" data-campo="cargo"></span></td>
+      <td class="px-4 py-3" data-campo="departamento"></td>
+      <td class="px-4 py-3" data-campo="iglesia"></td>
+      <td class="px-4 py-3" data-campo="telefono"></td>
+      <td class="px-4 py-3 text-gray-500" data-campo="registrador"></td>
+      <td class="px-4 py-3 whitespace-nowrap text-gray-500" data-campo="fecha"></td>
+      <td class="px-4 py-3 text-right whitespace-nowrap">
+        <button type="button" data-accion="editar" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-indigo hover:bg-indigo/10">Editar</button>
+        <button type="button" data-accion="eliminar" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-rojo hover:bg-rojo/10">Eliminar</button>
+      </td>
+    </tr>
+  </template>
+</AdminLayout>
+
+<script>
+  import { nombreCargo, nombreDepartamento, nombreGenero } from "../../lib/opciones";
+  import { esquemaRegistrado } from "../../lib/validacion";
+
+  type Registrado = {
+    id: string;
+    nombre: string;
+    apellido: string;
+    genero: keyof typeof nombreGenero | null;
+    cargo: keyof typeof nombreCargo;
+    departamento: keyof typeof nombreDepartamento;
+    iglesia: string;
+    telefono: string | null;
+    fechaRegistro: string;
+    registrador: { nombre: string; apellido: string } | null;
+  };
+
+  const panel = document.getElementById("panel-registro");
+  if (panel) iniciar(panel);
+
+  function iniciar(panel: HTMLElement) {
+    // ---------- Elementos ----------
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const selectAgrupar = $<HTMLSelectElement>("agrupar");
+    const tarjetas = $<HTMLDivElement>("tarjetas");
+    const cuerpoTabla = $<HTMLTableSectionElement>("cuerpo-tabla");
+    const tablaVacia = $<HTMLParagraphElement>("tabla-vacia");
+    const contador = $<HTMLParagraphElement>("contador");
+    const buscar = $<HTMLInputElement>("buscar");
+    const filtroDepartamento = $<HTMLSelectElement>("filtro-departamento");
+    const filtroCargo = $<HTMLSelectElement>("filtro-cargo");
+    const filtroGenero = $<HTMLSelectElement>("filtro-genero");
+    const filtroRegistrador = $<HTMLSelectElement>("filtro-registrador");
+    const plantilla = $<HTMLTemplateElement>("plantilla-fila");
+    const dialogoFormulario = $<HTMLDialogElement>("dialogo-formulario");
+    const dialogoConfirmar = $<HTMLDialogElement>("dialogo-confirmar");
+    const formulario = $<HTMLFormElement>("formulario-registro");
+    const tituloFormulario = $<HTMLHeadingElement>("titulo-formulario");
+    const botonEnviar = $<HTMLButtonElement>("boton-enviar");
+    const tituloConfirmar = $<HTMLHeadingElement>("titulo-confirmar");
+    const resumen = $<HTMLElement>("resumen-datos");
+    const errorConfirmar = $<HTMLParagraphElement>("error-confirmar");
+    const botonConfirmar = $<HTMLButtonElement>("boton-confirmar");
+    const aviso = $<HTMLParagraphElement>("aviso");
+    const botonPdf = document.getElementById("descargar-pdf") as HTMLButtonElement | null;
+    const puedeEditar = panel.dataset.puedeEditar === "true";
+    const puedeEliminar = panel.dataset.puedeEliminar === "true";
+
+    let registrados: Registrado[] = [];
+    let datosPendientes: Record<string, string> | null = null;
+    let idEditando: string | null = null; // null = registrando uno nuevo
+    let intentoEnviar = false; // después del primer intento, valida mientras escribe
+
+    // ---------- Validación (mismo esquema que el servidor) ----------
+    function mostrarErrores(errores: Record<string, string>) {
+      formulario.querySelectorAll<HTMLElement>("[data-error-de]").forEach((span) => {
+        const nombreCampo = span.dataset.errorDe!;
+        const mensaje = errores[nombreCampo] ?? "";
+        span.textContent = mensaje;
+        span.classList.toggle("hidden", !mensaje);
+
+        const control = formulario.elements.namedItem(nombreCampo) as HTMLElement | null;
+        control?.classList.toggle("border-rojo", Boolean(mensaje));
+        control?.classList.toggle("bg-rojo/5", Boolean(mensaje));
+        control?.setAttribute("aria-invalid", String(Boolean(mensaje)));
+      });
+    }
+
+    function validar(crudos: Record<string, string>) {
+      const resultado = esquemaRegistrado.safeParse(crudos);
+      if (resultado.success) {
+        mostrarErrores({});
+        return resultado.data;
+      }
+
+      // Un mensaje por campo (el primero que falle)
+      const errores: Record<string, string> = {};
+      for (const problema of resultado.error.issues) {
+        const nombreCampo = String(problema.path[0]);
+        errores[nombreCampo] ??= problema.message;
+      }
+      mostrarErrores(errores);
+
+      // Lleva el cursor al primer campo con error
+      const primero = formulario.querySelector<HTMLElement>('[aria-invalid="true"]');
+      primero?.focus();
+      return null;
+    }
+
+    // Teléfono: borra todo lo que no sea número mientras escribe
+    const campoTelefono = formulario.elements.namedItem("telefono") as HTMLInputElement;
+    campoTelefono.addEventListener("input", () => {
+      campoTelefono.value = campoTelefono.value.replace(/\D/g, "").slice(0, 8);
+    });
+
+    // Después del primer intento, los mensajes se actualizan mientras corrige
+    formulario.addEventListener("input", () => {
+      if (!intentoEnviar) return;
+      const crudos = Object.fromEntries(new FormData(formulario)) as Record<string, string>;
+      const resultado = esquemaRegistrado.safeParse(crudos);
+      const errores: Record<string, string> = {};
+      if (!resultado.success) {
+        for (const problema of resultado.error.issues) {
+          errores[String(problema.path[0])] ??= problema.message;
+        }
+      }
+      mostrarErrores(errores);
+    });
+
+    // ---------- Ayudas ----------
+    async function pedir<T>(url: string, opciones: RequestInit = {}): Promise<T> {
+      const respuesta = await fetch(url, {
+        ...opciones,
+        headers: { "Content-Type": "application/json" },
+      });
+      if (respuesta.status === 204) return undefined as T;
+      const cuerpo = await respuesta.json();
+      if (!respuesta.ok) throw new Error(cuerpo.error ?? "Ocurrió un error.");
+      return cuerpo as T;
+    }
+
+    const nombreRegistrador = (r: Registrado) =>
+      r.registrador ? `${r.registrador.nombre} ${r.registrador.apellido}` : "—";
+
+    function mostrarAviso(mensaje: string) {
+      aviso.textContent = mensaje;
+      aviso.classList.remove("hidden");
+      setTimeout(() => aviso.classList.add("hidden"), 3000);
+    }
+
+    // ---------- 1. Cuadros de resumen ----------
+    const etiquetas = { departamento: nombreDepartamento, cargo: nombreCargo, genero: nombreGenero } as const;
+
+    function crearTarjeta(titulo: string, cantidad: number, destacada = false) {
+      const tarjeta = document.createElement("div");
+      tarjeta.className = destacada
+        ? "rounded-2xl bg-rojo p-3 sm:p-5 text-white shadow-lg shadow-rojo/20"
+        : "rounded-2xl border-t-4 border-indigo bg-white p-3 sm:p-5 shadow-sm";
+      const nombre = document.createElement("p");
+      nombre.className = `truncate text-[10px] sm:text-xs font-semibold uppercase tracking-wider ${destacada ? "text-white/80" : "text-gray-500"}`;
+      nombre.textContent = titulo;
+      const numero = document.createElement("p");
+      numero.className = `mt-1 sm:mt-2 font-titulo font-black text-2xl sm:text-4xl ${destacada ? "" : "text-indigo"}`;
+      numero.textContent = String(cantidad);
+      tarjeta.append(nombre, numero);
+      return tarjeta;
+    }
+
+    function pintarTarjetas() {
+      const campo = selectAgrupar.value as keyof typeof etiquetas;
+      const nombres: Record<string, string> = etiquetas[campo];
+      const cuadros = Object.entries(nombres).map(([clave, texto]) =>
+        crearTarjeta(texto, registrados.filter((r) => r[campo] === clave).length),
+      );
+      tarjetas.replaceChildren(crearTarjeta("Total registrados", registrados.length, true), ...cuadros);
+    }
+
+    // ---------- 2. Filtros ----------
+    function filtrados(): Registrado[] {
+      const texto = buscar.value.trim().toLowerCase();
+      return registrados.filter(
+        (r) =>
+          (!texto || `${r.nombre} ${r.apellido} ${r.iglesia}`.toLowerCase().includes(texto)) &&
+          (!filtroDepartamento.value || r.departamento === filtroDepartamento.value) &&
+          (!filtroCargo.value || r.cargo === filtroCargo.value) &&
+          (!filtroGenero.value || r.genero === filtroGenero.value) &&
+          (!filtroRegistrador.value || nombreRegistrador(r) === filtroRegistrador.value),
+      );
+    }
+
+    // Llena el combo "Registrado por" con los nombres que existen
+    function llenarRegistradores() {
+      const elegido = filtroRegistrador.value;
+      const nombres = [...new Set(registrados.map(nombreRegistrador))].sort();
+      const opciones = nombres.map((n) => new Option(n, n));
+      filtroRegistrador.replaceChildren(new Option("Registrado por: todos", ""), ...opciones);
+      filtroRegistrador.value = nombres.includes(elegido) ? elegido : "";
+    }
+
+    // Texto de los filtros activos (para el PDF)
+    function describirFiltros(): string {
+      const activos = [filtroDepartamento, filtroCargo, filtroGenero, filtroRegistrador]
+        .filter((s) => s.value)
+        .map((s) => s.selectedOptions[0].text);
+      if (buscar.value.trim()) activos.push(`"${buscar.value.trim()}"`);
+      return activos.length ? activos.join(", ") : "Ninguno";
+    }
+
+    // ---------- 3. Tabla ----------
+    function formatearFecha(iso: string) {
+      return new Date(iso).toLocaleString("es-BO", { dateStyle: "short", timeStyle: "short" });
+    }
+
+    function pintarTabla() {
+      const visibles = filtrados();
+
+      const filas = visibles.map((r) => {
+        const fila = plantilla.content.firstElementChild!.cloneNode(true) as HTMLTableRowElement;
+        const poner = (campo: string, valor: string) => {
+          fila.querySelector(`[data-campo="${campo}"]`)!.textContent = valor;
+        };
+        poner("nombre", `${r.nombre} ${r.apellido}`);
+        poner("genero", r.genero ? nombreGenero[r.genero] : "—");
+        poner("cargo", nombreCargo[r.cargo]);
+        poner("departamento", nombreDepartamento[r.departamento]);
+        poner("iglesia", r.iglesia);
+        poner("telefono", r.telefono ?? "—");
+        poner("registrador", nombreRegistrador(r));
+        poner("fecha", formatearFecha(r.fechaRegistro));
+
+        const botonEditar = fila.querySelector<HTMLButtonElement>('[data-accion="editar"]')!;
+        const botonEliminar = fila.querySelector<HTMLButtonElement>('[data-accion="eliminar"]')!;
+        if (puedeEditar) botonEditar.addEventListener("click", () => abrirFormulario(r));
+        else botonEditar.remove();
+        if (puedeEliminar) botonEliminar.addEventListener("click", () => eliminar(r));
+        else botonEliminar.remove();
+        return fila;
+      });
+
+      cuerpoTabla.replaceChildren(...filas);
+      tablaVacia.classList.toggle("hidden", visibles.length > 0);
+      contador.textContent = `Mostrando ${visibles.length} de ${registrados.length} inscritos`;
+    }
+
+    function pintarTodo() {
+      llenarRegistradores();
+      pintarTarjetas();
+      pintarTabla();
+    }
+
+    // ---------- 4. Cargar (GET) ----------
+    async function cargar() {
+      try {
+        registrados = await pedir<Registrado[]>("/admin/api/registrados");
+        pintarTodo();
+      } catch (error) {
+        tarjetas.textContent = (error as Error).message;
+      }
+    }
+
+    // ---------- 5. Formulario: registrar o editar ----------
+    function fijar(nombre: string, valor: string) {
+      (formulario.elements.namedItem(nombre) as HTMLInputElement | HTMLSelectElement).value = valor;
+    }
+
+    function abrirFormulario(registrado?: Registrado) {
+      formulario.reset();
+      mostrarErrores({});
+      intentoEnviar = false;
+      idEditando = registrado?.id ?? null;
+      tituloFormulario.textContent = registrado ? "Editar participante" : "Registrar participante";
+      botonEnviar.textContent = registrado ? "Guardar cambios" : "Registrar";
+
+      if (registrado) {
+        fijar("nombre", registrado.nombre);
+        fijar("apellido", registrado.apellido);
+        fijar("genero", registrado.genero ?? "");
+        fijar("cargo", registrado.cargo);
+        fijar("departamento", registrado.departamento);
+        fijar("iglesia", registrado.iglesia);
+        fijar("telefono", registrado.telefono ?? "");
+      }
+      dialogoFormulario.showModal();
+    }
+
+    document.getElementById("abrir-registro")?.addEventListener("click", () => abrirFormulario());
+
+    document.querySelectorAll<HTMLButtonElement>("[data-cerrar]").forEach((boton) => {
+      boton.addEventListener("click", () => boton.closest("dialog")?.close());
+    });
+
+    // "Registrar" / "Guardar cambios": muestra la confirmación (todavía no guarda)
+    formulario.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      intentoEnviar = true;
+
+      const crudos = Object.fromEntries(new FormData(formulario)) as Record<string, string>;
+      const d = validar(crudos);
+      if (!d) return; // hay errores: se quedan los mensajes y NO pasa a confirmar
+
+      // ¿El teléfono ya lo tiene otra persona? (al editar, no se compara consigo mismo)
+      const duenoTelefono = d.telefono
+        ? registrados.find((r) => r.telefono === d.telefono && r.id !== idEditando)
+        : undefined;
+
+      if (duenoTelefono) {
+        mostrarErrores({
+          telefono: `Este número ya está registrado a nombre de ${duenoTelefono.nombre} ${duenoTelefono.apellido}.`,
+        });
+        formulario.querySelector<HTMLInputElement>('[name="telefono"]')?.focus();
+        return; // no pasa a confirmar
+      }
+      datosPendientes = crudos; // al servidor se manda lo escrito; él vuelve a validar
+
+      const filas: [string, string][] = [
+        ["Nombre", `${d.nombre} ${d.apellido}`],
+        ["Género", nombreGenero[d.genero]],
+        ["Cargo", nombreCargo[d.cargo]],
+        ["Departamento", nombreDepartamento[d.departamento]],
+        ["Iglesia", d.iglesia],
+        ["Teléfono", d.telefono ?? "—"],
+      ];
+
+      resumen.replaceChildren(
+        ...filas.map(([titulo, valor]) => {
+          const fila = document.createElement("div");
+          fila.className = "flex justify-between gap-4 py-2.5 text-sm";
+          const dt = document.createElement("dt");
+          dt.className = "text-gray-500";
+          dt.textContent = titulo;
+          const dd = document.createElement("dd");
+          dd.className = "text-right font-semibold text-gray-900";
+          dd.textContent = valor;
+          fila.append(dt, dd);
+          return fila;
+        }),
+      );
+
+      tituloConfirmar.textContent = idEditando ? "Confirma los cambios" : "Confirma los datos";
+      errorConfirmar.classList.add("hidden");
+      dialogoFormulario.close();
+      dialogoConfirmar.showModal();
+    });
+
+    document.getElementById("boton-corregir")!.addEventListener("click", () => {
+      dialogoConfirmar.close();
+      dialogoFormulario.showModal();
+    });
+
+    // "Datos correctos": POST (nuevo) o PATCH (editar)
+    botonConfirmar.addEventListener("click", async () => {
+      if (!datosPendientes) return;
+      botonConfirmar.disabled = true;
+      botonConfirmar.textContent = "Guardando…";
+
+      const editando = idEditando;
+      try {
+        const guardado = await pedir<Registrado>(
+          editando ? `/admin/api/registrados/${editando}` : "/admin/api/registrados",
+          { method: editando ? "PATCH" : "POST", body: JSON.stringify(datosPendientes) },
+        );
+
+        if (editando) {
+          registrados = registrados.map((r) => (r.id === guardado.id ? guardado : r));
+          mostrarAviso("✓ Cambios guardados");
+        } else {
+          registrados.unshift(guardado);
+          mostrarAviso(`✓ ${guardado.nombre} ${guardado.apellido} quedó registrado`);
+        }
+
+        pintarTodo();
+        dialogoConfirmar.close();
+        formulario.reset();
+        idEditando = null;
+      } catch (error) {
+        errorConfirmar.textContent = (error as Error).message;
+        errorConfirmar.classList.remove("hidden");
+      } finally {
+        botonConfirmar.disabled = false;
+        botonConfirmar.textContent = "Datos correctos";
+      }
+    });
+
+    // ---------- 6. Eliminar (DELETE) ----------
+    async function eliminar(registrado: Registrado) {
+      if (!confirm(`¿Eliminar a ${registrado.nombre} ${registrado.apellido}? No se puede deshacer.`)) return;
+      try {
+        await pedir(`/admin/api/registrados/${registrado.id}`, { method: "DELETE" });
+        registrados = registrados.filter((r) => r.id !== registrado.id);
+        pintarTodo();
+        mostrarAviso("Registro eliminado");
+      } catch (error) {
+        alert((error as Error).message);
+      }
+    }
+
+    // ---------- 7. Descargar PDF ----------
+    async function cargarImagen(url: string): Promise<string | null> {
+      try {
+        const blob = await (await fetch(url)).blob();
+        return await new Promise((resolver) => {
+          const lector = new FileReader();
+          lector.onload = () => resolver(lector.result as string);
+          lector.readAsDataURL(blob);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    async function descargarPdf() {
+      const lista = filtrados();
+      if (lista.length === 0) {
+        mostrarAviso("No hay inscritos para descargar con esos filtros");
+        return;
+      }
+      if (!botonPdf) return;
+      botonPdf.disabled = true;
+
+      try {
+        // Las librerías se descargan SOLO cuando alguien pide un PDF
+        const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+          import("jspdf"),
+          import("jspdf-autotable"),
+        ]);
+
+        const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+        const ancho = doc.internal.pageSize.getWidth();
+        const alto = doc.internal.pageSize.getHeight();
+
+        // Encabezado
+        const escudo = await cargarImagen("/img/escudoidpo.png");
+        if (escudo) doc.addImage(escudo, "PNG", 14, 8, 16, 16);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(16);
+        doc.setTextColor(42, 31, 92); // índigo
+        doc.text("44° Convención Ministerial · Lista de inscritos", 34, 15);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.setTextColor(110);
+        doc.text(
+          `Filtros: ${describirFiltros()}   ·   Total: ${lista.length}   ·   Generado: ${new Date().toLocaleString("es-BO")}`,
+          34,
+          21,
+        );
+
+        // Tabla
+        autoTable(doc, {
+          startY: 28,
+          head: [["N°", "Nombre", "Género", "Cargo", "Departamento", "Iglesia", "Teléfono", "Registrado por"]],
+          body: lista.map((r, i) => [
+            i + 1,
+            `${r.nombre} ${r.apellido}`,
+            r.genero ? nombreGenero[r.genero] : "-",
+            nombreCargo[r.cargo],
+            nombreDepartamento[r.departamento],
+            r.iglesia,
+            r.telefono ?? "-",
+            nombreRegistrador(r),
+          ]),
+          styles: { fontSize: 8, cellPadding: 2 },
+          headStyles: { fillColor: [42, 31, 92], textColor: 255 },
+          alternateRowStyles: { fillColor: [241, 237, 232] },
+          didDrawPage: () => {
+            doc.setFontSize(8);
+            doc.setTextColor(150);
+            doc.text(`Página ${doc.getNumberOfPages()}`, ancho - 14, alto - 8, { align: "right" });
+          },
+        });
+
+        doc.save(`inscritos-${new Date().toISOString().slice(0, 10)}.pdf`);
+      } catch (error) {
+        alert(`No se pudo generar el PDF: ${(error as Error).message}`);
+      } finally {
+        botonPdf.disabled = false;
+      }
+    }
+
+    // ---------- Eventos ----------
+    selectAgrupar.addEventListener("change", pintarTarjetas);
+    buscar.addEventListener("input", pintarTabla);
+    [filtroDepartamento, filtroCargo, filtroGenero, filtroRegistrador].forEach((s) =>
+      s.addEventListener("change", pintarTabla),
+    );
+    $<HTMLButtonElement>("limpiar-filtros").addEventListener("click", () => {
+      buscar.value = "";
+      [filtroDepartamento, filtroCargo, filtroGenero, filtroRegistrador].forEach((s) => (s.value = ""));
+      pintarTabla();
+    });
+    botonPdf?.addEventListener("click", descargarPdf);
+
+    cargar();
+  }
+</script>

@@ -1,0 +1,554 @@
+---
+export const prerender = false;
+
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { DIAS_CONVENCION, MATERIAL_MAX_MB, ACEPTA_MATERIAL } from "../../lib/validacion";
+import { formatearFecha } from "../../lib/formato";
+
+const usuario = Astro.locals.usuario!;
+const puedeEventos = usuario.permisos.includes("eventos.gestionar");
+const puedeMateriales = usuario.permisos.includes("materiales.gestionar");
+
+const campo =
+  "mt-1 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 font-normal outline-none focus:border-rojo focus:ring-2 focus:ring-rojo/20";
+const etiqueta = "block text-sm font-semibold text-gray-700";
+const error = "mt-1 hidden text-xs font-normal text-rojo";
+const botonCerrar =
+  "absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-rojo";
+---
+
+<AdminLayout titulo="Eventos y materiales">
+  {!puedeEventos ? (
+    <p class="rounded-3xl bg-white p-8 text-gray-600 shadow-sm">
+      Tu rol <strong class="text-rojo capitalize">{usuario.rol}</strong> no tiene acceso a los eventos.
+    </p>
+  ) : (
+    <div id="panel-eventos" data-puede-materiales={String(puedeMateriales)} class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <label for="filtro-dia" class="text-sm font-semibold text-gray-600">Día</label>
+          <select id="filtro-dia" class="rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-indigo outline-none focus:border-rojo">
+            <option value="">Todos</option>
+            {DIAS_CONVENCION.map((dia) => <option value={dia}>{formatearFecha(dia)}</option>)}
+          </select>
+        </div>
+        <button
+          type="button"
+          id="abrir-evento"
+          class="inline-flex items-center gap-2 rounded-xl bg-rojo px-6 py-3 font-titulo font-bold text-white shadow-lg shadow-rojo/20 transition hover:bg-rojo-oscuro"
+        >
+          <span class="text-xl leading-none">+</span> Nuevo evento
+        </button>
+      </div>
+
+      <div id="lista" class="space-y-8">
+        <p class="text-gray-400">Cargando…</p>
+      </div>
+    </div>
+  )}
+
+  <!-- ===== VENTANA: EVENTO ===== -->
+  <dialog id="dialogo-evento" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+    <form id="formulario-evento" novalidate class="relative p-6 md:p-8">
+      <button type="button" data-cerrar aria-label="Cerrar" class={botonCerrar}>
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <h2 id="titulo-evento" class="pr-10 font-titulo font-black text-2xl text-indigo">Nuevo evento</h2>
+
+      <div class="mt-6 grid gap-4 sm:grid-cols-2">
+        <label class={`${etiqueta} sm:col-span-2`}>Expositor
+          <select name="expositorId" class={campo}></select>
+          <span data-error-de="expositorId" class={error}></span>
+        </label>
+        <label class={`${etiqueta} sm:col-span-2`}>Título
+          <input name="titulo" maxlength="150" placeholder="Ej: Conferencia I" class={campo} />
+          <span data-error-de="titulo" class={error}></span>
+        </label>
+        <label class={etiqueta}>Día
+          <select name="fecha" class={campo}>
+            <option value="">Elige…</option>
+            {DIAS_CONVENCION.map((dia) => <option value={dia}>{formatearFecha(dia)}</option>)}
+          </select>
+          <span data-error-de="fecha" class={error}></span>
+        </label>
+        <label class={etiqueta}>Hora de inicio
+          <input name="horaInicio" type="time" min="06:00" max="23:00" step="300" class={campo} />
+          <span data-error-de="horaInicio" class={error}></span>
+        </label>
+      </div>
+
+      <p id="error-evento" class="mt-4 hidden rounded-xl bg-rojo/10 px-4 py-3 text-sm text-rojo-oscuro" role="alert"></p>
+
+      <div class="mt-8 flex justify-end gap-3">
+        <button type="button" data-cerrar class="rounded-xl px-5 py-2.5 font-semibold text-gray-600 hover:bg-gray-100">Cancelar</button>
+        <button type="submit" id="guardar-evento" class="rounded-xl bg-rojo px-6 py-2.5 font-bold text-white hover:bg-rojo-oscuro disabled:opacity-60">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== VENTANA: SUBIR MATERIAL ===== -->
+  <dialog id="dialogo-material" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl p-0 shadow-2xl backdrop:bg-black/50">
+    <form id="formulario-material" novalidate class="relative p-6 md:p-8">
+      <button type="button" data-cerrar aria-label="Cerrar" class={botonCerrar}>
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      <h2 class="pr-10 font-titulo font-black text-2xl text-indigo">Subir material</h2>
+      <p id="material-de" class="mt-1 text-sm text-gray-500"></p>
+
+      <div class="mt-6 space-y-4">
+        <div>
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-indigo transition hover:border-rojo">
+            Elegir archivo
+            <input name="archivo" type="file" accept={ACEPTA_MATERIAL} class="sr-only" />
+          </label>
+          <p id="archivo-elegido" class="mt-1 text-xs text-gray-500">PDF, PowerPoint, Word o imagen · máximo {MATERIAL_MAX_MB} MB</p>
+          <span data-error-de="archivo" class={error}></span>
+        </div>
+
+        <label class={etiqueta}>Nombre que verá el público
+          <input name="nombre" maxlength="150" placeholder="Ej: Presentación de la conferencia" class={campo} />
+          <span data-error-de="nombre" class={error}></span>
+        </label>
+
+        <!-- Barra de progreso -->
+        <div id="progreso" class="hidden">
+          <div class="h-2 overflow-hidden rounded-full bg-gray-100">
+            <div id="barra" class="h-full w-0 rounded-full bg-rojo transition-all"></div>
+          </div>
+          <p id="porcentaje" class="mt-1 text-xs font-semibold text-indigo">Subiendo… 0%</p>
+        </div>
+      </div>
+
+      <p id="error-material" class="mt-4 hidden rounded-xl bg-rojo/10 px-4 py-3 text-sm text-rojo-oscuro" role="alert"></p>
+
+      <div class="mt-8 flex justify-end gap-3">
+        <button type="button" data-cerrar class="rounded-xl px-5 py-2.5 font-semibold text-gray-600 hover:bg-gray-100">Cancelar</button>
+        <button type="submit" id="guardar-material" class="rounded-xl bg-rojo px-6 py-2.5 font-bold text-white hover:bg-rojo-oscuro disabled:opacity-60">Subir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <p id="aviso" class="fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 rounded-full bg-indigo px-6 py-3 text-sm font-semibold text-white shadow-xl" role="status"></p>
+
+  <!-- Molde de un evento -->
+  <template id="plantilla-evento">
+    <article class="rounded-2xl bg-white p-5 shadow-sm">
+      <div class="flex gap-4">
+        <span data-campo="hora" class="h-fit shrink-0 rounded-full bg-indigo px-3 py-1 text-sm font-bold text-white"></span>
+        <div class="min-w-0 flex-1">
+          <h3 data-campo="titulo" class="font-titulo font-bold text-lg text-indigo"></h3>
+          <p data-campo="expositor" class="text-sm font-semibold text-rojo"></p>
+
+          <ul data-campo="materiales" class="mt-4 space-y-2"></ul>
+
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button type="button" data-accion="material" class="rounded-lg bg-rojo/10 px-3 py-1.5 text-xs font-bold text-rojo hover:bg-rojo hover:text-white">+ Subir material</button>
+            <button type="button" data-accion="editar" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-indigo hover:bg-indigo/10">Editar</button>
+            <button type="button" data-accion="eliminar" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-rojo hover:bg-rojo/10">Eliminar evento</button>
+          </div>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <!-- Molde de un material -->
+  <template id="plantilla-material">
+    <li class="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-2">
+      <span data-campo="tipo" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-rojo/10 text-[10px] font-bold uppercase text-rojo"></span>
+      <span class="min-w-0 flex-1">
+        <span data-campo="nombre" class="block truncate text-sm font-semibold text-gray-900"></span>
+        <span data-campo="tamano" class="block text-xs text-gray-500"></span>
+      </span>
+      <a data-campo="descargar" class="rounded-lg px-2 py-1 text-xs font-semibold text-indigo hover:bg-indigo/10">Descargar</a>
+      <button type="button" data-accion="eliminar-material" class="rounded-lg px-2 py-1 text-xs font-semibold text-rojo hover:bg-rojo/10">Eliminar</button>
+    </li>
+  </template>
+</AdminLayout>
+
+<script>
+  import { esquemaEvento, esquemaMaterial, validarArchivoMaterial } from "../../lib/validacion";
+  import {
+    pedirJson, erroresPorCampo, mostrarErrores, mostrarAviso, subirConProgreso,
+  } from "../../lib/panel";
+  import { formatearFecha, formatearTamano } from "../../lib/formato";
+
+  type Material = {
+    id: string;
+    nombre: string;
+    tipo: string;
+    tamanoBytes: number | null;
+    url: string | null;
+  };
+  type Evento = {
+    id: string;
+    titulo: string;
+    fecha: string;
+    horaInicio: string;
+    expositorId: string;
+    expositor: { id: string; nombre: string; apellido: string } | null;
+    materiales: Material[];
+  };
+  type ExpositorCorto = { id: string; nombre: string; apellido: string };
+
+  const panel = document.getElementById("panel-eventos");
+  if (panel) iniciar(panel);
+
+  function iniciar(panel: HTMLElement) {
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const lista = $<HTMLDivElement>("lista");
+    const filtroDia = $<HTMLSelectElement>("filtro-dia");
+    const plantillaEvento = $<HTMLTemplateElement>("plantilla-evento");
+    const plantillaMaterial = $<HTMLTemplateElement>("plantilla-material");
+
+    const dialogoEvento = $<HTMLDialogElement>("dialogo-evento");
+    const formEvento = $<HTMLFormElement>("formulario-evento");
+    const tituloEvento = $<HTMLHeadingElement>("titulo-evento");
+    const errorEvento = $<HTMLParagraphElement>("error-evento");
+    const guardarEvento = $<HTMLButtonElement>("guardar-evento");
+    const selectExpositor = formEvento.elements.namedItem("expositorId") as HTMLSelectElement;
+
+    const dialogoMaterial = $<HTMLDialogElement>("dialogo-material");
+    const formMaterial = $<HTMLFormElement>("formulario-material");
+    const materialDe = $<HTMLParagraphElement>("material-de");
+    const archivoElegido = $<HTMLParagraphElement>("archivo-elegido");
+    const errorMaterial = $<HTMLParagraphElement>("error-material");
+    const guardarMaterial = $<HTMLButtonElement>("guardar-material");
+    const progreso = $<HTMLDivElement>("progreso");
+    const barra = $<HTMLDivElement>("barra");
+    const porcentaje = $<HTMLParagraphElement>("porcentaje");
+    const campoArchivo = formMaterial.elements.namedItem("archivo") as HTMLInputElement;
+    const campoNombre = formMaterial.elements.namedItem("nombre") as HTMLInputElement;
+
+    const puedeMateriales = panel.dataset.puedeMateriales === "true";
+
+    let eventos: Evento[] = [];
+    let expositores: ExpositorCorto[] = [];
+    let eventoEditando: Evento | null = null;
+    let eventoDelMaterial: Evento | null = null;
+    let intentoEvento = false;
+    let intentoMaterial = false;
+    let subiendo = false;
+
+    const nombreExpositor = (e: Evento) =>
+      e.expositor ? `${e.expositor.nombre} ${e.expositor.apellido}` : "Sin expositor";
+
+    const etiquetaTipo: Record<string, string> = {
+      pdf: "PDF", ppt: "PPT", doc: "DOC", imagen: "IMG", video: "VID", otro: "ARCH",
+    };
+
+    // ---------- Pintar la lista agrupada por día ----------
+    function crearMaterial(evento: Evento, material: Material) {
+      const fila = plantillaMaterial.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+      const parte = (n: string) => fila.querySelector<HTMLElement>(`[data-campo="${n}"]`)!;
+      parte("tipo").textContent = etiquetaTipo[material.tipo] ?? "ARCH";
+      parte("nombre").textContent = material.nombre;
+      parte("tamano").textContent = formatearTamano(material.tamanoBytes);
+      (parte("descargar") as HTMLAnchorElement).href = material.url ?? "#";
+
+      const botonEliminar = fila.querySelector<HTMLButtonElement>('[data-accion="eliminar-material"]')!;
+      if (puedeMateriales) botonEliminar.addEventListener("click", () => eliminarMaterial(evento, material));
+      else botonEliminar.remove();
+      return fila;
+    }
+
+    function crearEvento(evento: Evento) {
+      const tarjeta = plantillaEvento.content.firstElementChild!.cloneNode(true) as HTMLElement;
+      const parte = (n: string) => tarjeta.querySelector<HTMLElement>(`[data-campo="${n}"]`)!;
+      parte("hora").textContent = evento.horaInicio;
+      parte("titulo").textContent = evento.titulo;
+      parte("expositor").textContent = nombreExpositor(evento);
+
+      const listaMateriales = parte("materiales");
+      if (evento.materiales.length === 0) {
+        const vacio = document.createElement("li");
+        vacio.className = "rounded-xl border border-dashed border-gray-300 px-3 py-3 text-center text-xs text-gray-400";
+        vacio.textContent = "Sin materiales todavía";
+        listaMateriales.append(vacio);
+      } else {
+        listaMateriales.append(...evento.materiales.map((m) => crearMaterial(evento, m)));
+      }
+
+      const botonMaterial = tarjeta.querySelector<HTMLButtonElement>('[data-accion="material"]')!;
+      if (puedeMateriales) botonMaterial.addEventListener("click", () => abrirMaterial(evento));
+      else botonMaterial.remove();
+
+      tarjeta.querySelector('[data-accion="editar"]')!.addEventListener("click", () => abrirEvento(evento));
+      tarjeta.querySelector('[data-accion="eliminar"]')!.addEventListener("click", () => eliminarEvento(evento));
+      return tarjeta;
+    }
+
+    function pintar() {
+      const visibles = eventos.filter((e) => !filtroDia.value || e.fecha === filtroDia.value);
+      if (visibles.length === 0) {
+        const vacio = document.createElement("p");
+        vacio.className = "rounded-3xl bg-white p-8 text-center text-gray-500 shadow-sm";
+        vacio.textContent = "No hay eventos para mostrar.";
+        lista.replaceChildren(vacio);
+        return;
+      }
+
+      const porDia = Object.groupBy(visibles, (e) => e.fecha);
+      lista.replaceChildren(
+        ...Object.entries(porDia).map(([fecha, delDia]) => {
+          const bloque = document.createElement("section");
+          bloque.className = "space-y-3";
+          const titulo = document.createElement("h2");
+          titulo.className = "rounded-r-lg border-l-4 border-rojo bg-indigo px-5 py-3 font-condensada text-lg uppercase tracking-wider text-white";
+          titulo.textContent = formatearFecha(fecha);
+          bloque.append(titulo, ...(delDia ?? []).map(crearEvento));
+          return bloque;
+        }),
+      );
+    }
+
+    function ordenar() {
+      eventos.sort((a, b) => `${a.fecha}${a.horaInicio}`.localeCompare(`${b.fecha}${b.horaInicio}`));
+    }
+
+    async function cargar() {
+      try {
+        const datos = await pedirJson<{ eventos: Evento[]; expositores: ExpositorCorto[] }>("/admin/api/eventos");
+        eventos = datos.eventos;
+        expositores = datos.expositores;
+
+        selectExpositor.replaceChildren(
+          new Option(expositores.length ? "Elige…" : "Primero registra expositores", ""),
+          ...expositores.map((e) => new Option(`${e.nombre} ${e.apellido}`, e.id)),
+        );
+        pintar();
+      } catch (error) {
+        lista.textContent = (error as Error).message;
+      }
+    }
+
+    // ---------- Formulario de EVENTO ----------
+    const leerEvento = () => ({
+      expositorId: selectExpositor.value,
+      titulo: (formEvento.elements.namedItem("titulo") as HTMLInputElement).value,
+      fecha: (formEvento.elements.namedItem("fecha") as HTMLSelectElement).value,
+      horaInicio: (formEvento.elements.namedItem("horaInicio") as HTMLInputElement).value,
+    });
+
+    function validarEvento() {
+      const resultado = esquemaEvento.safeParse(leerEvento());
+      const errores = resultado.success ? {} : erroresPorCampo(resultado.error.issues);
+
+      if (resultado.success) {
+        const { fecha, horaInicio } = resultado.data;
+        const choque = eventos.find(
+          (e) => e.id !== eventoEditando?.id && e.fecha === fecha && e.horaInicio === horaInicio,
+        );
+        if (choque) {
+          errores.horaInicio = `Ya hay un evento ese día a esa hora: «${choque.titulo}» (${nombreExpositor(choque)}).`;
+        }
+      }
+      return { resultado, errores };
+    }
+
+    function abrirEvento(evento?: Evento) {
+      formEvento.reset();
+      mostrarErrores(formEvento, {});
+      errorEvento.classList.add("hidden");
+      intentoEvento = false;
+      eventoEditando = evento ?? null;
+      tituloEvento.textContent = evento ? "Editar evento" : "Nuevo evento";
+
+      if (evento) {
+        selectExpositor.value = evento.expositorId;
+        (formEvento.elements.namedItem("titulo") as HTMLInputElement).value = evento.titulo;
+        (formEvento.elements.namedItem("fecha") as HTMLSelectElement).value = evento.fecha;
+        (formEvento.elements.namedItem("horaInicio") as HTMLInputElement).value = evento.horaInicio;
+      }
+      dialogoEvento.showModal();
+    }
+
+    formEvento.addEventListener("input", () => {
+      if (intentoEvento) mostrarErrores(formEvento, validarEvento().errores);
+    });
+
+    formEvento.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      intentoEvento = true;
+
+      const { resultado, errores } = validarEvento();
+      mostrarErrores(formEvento, errores);
+      if (!resultado.success || Object.keys(errores).length > 0) {
+        formEvento.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        return;
+      }
+
+      guardarEvento.disabled = true;
+      guardarEvento.textContent = "Guardando…";
+      errorEvento.classList.add("hidden");
+
+      try {
+        const guardado = await pedirJson<Evento>(
+          eventoEditando ? `/admin/api/eventos/${eventoEditando.id}` : "/admin/api/eventos",
+          { method: eventoEditando ? "PATCH" : "POST", body: JSON.stringify(resultado.data) },
+        );
+
+        if (eventoEditando) {
+          eventos = eventos.map((e) => (e.id === guardado.id ? guardado : e));
+          mostrarAviso("✓ Evento actualizado");
+        } else {
+          eventos.push(guardado);
+          mostrarAviso(`✓ Evento «${guardado.titulo}» creado`);
+        }
+        ordenar();
+        pintar();
+        dialogoEvento.close();
+      } catch (error) {
+        errorEvento.textContent = (error as Error).message;
+        errorEvento.classList.remove("hidden");
+      } finally {
+        guardarEvento.disabled = false;
+        guardarEvento.textContent = "Guardar";
+      }
+    });
+
+    async function eliminarEvento(evento: Evento) {
+      const extra = evento.materiales.length
+        ? `\n\nTambién se eliminarán sus ${evento.materiales.length} material(es).`
+        : "";
+      if (!confirm(`¿Eliminar el evento «${evento.titulo}»?${extra}\n\nNo se puede deshacer.`)) return;
+
+      try {
+        await pedirJson(`/admin/api/eventos/${evento.id}`, { method: "DELETE" });
+        eventos = eventos.filter((e) => e.id !== evento.id);
+        pintar();
+        mostrarAviso("Evento eliminado");
+      } catch (error) {
+        alert((error as Error).message);
+      }
+    }
+
+    // ---------- Formulario de MATERIAL ----------
+    function validarMaterial() {
+      const resultado = esquemaMaterial.safeParse({ nombre: campoNombre.value });
+      const errores = resultado.success ? {} : erroresPorCampo(resultado.error.issues);
+
+      const errorArchivo = validarArchivoMaterial(campoArchivo.files?.[0] ?? null);
+      if (errorArchivo) errores.archivo = errorArchivo;
+
+      if (resultado.success && eventoDelMaterial) {
+        const repetido = eventoDelMaterial.materiales.some(
+          (m) => m.nombre.toLowerCase() === resultado.data.nombre.toLowerCase(),
+        );
+        if (repetido) errores.nombre = "Ya hay un material con ese nombre en este evento.";
+      }
+      return { resultado, errores };
+    }
+
+    function abrirMaterial(evento: Evento) {
+      formMaterial.reset();
+      mostrarErrores(formMaterial, {});
+      errorMaterial.classList.add("hidden");
+      progreso.classList.add("hidden");
+      intentoMaterial = false;
+      eventoDelMaterial = evento;
+      materialDe.textContent = `${evento.titulo} · ${nombreExpositor(evento)}`;
+      archivoElegido.textContent = "PDF, PowerPoint, Word o imagen · máximo 50 MB";
+      dialogoMaterial.showModal();
+    }
+
+    // Al elegir el archivo: muestra su nombre y tamaño, y sugiere el nombre público
+    campoArchivo.addEventListener("change", () => {
+      const archivo = campoArchivo.files?.[0];
+      if (!archivo) return;
+      archivoElegido.textContent = `${archivo.name} · ${formatearTamano(archivo.size)}`;
+      if (!campoNombre.value.trim()) {
+        campoNombre.value = archivo.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+      }
+      const errorArchivo = validarArchivoMaterial(archivo);
+      mostrarErrores(formMaterial, intentoMaterial ? validarMaterial().errores : errorArchivo ? { archivo: errorArchivo } : {});
+    });
+
+    formMaterial.addEventListener("input", () => {
+      if (intentoMaterial) mostrarErrores(formMaterial, validarMaterial().errores);
+    });
+
+    // Mientras sube, no se puede cerrar con Escape
+    dialogoMaterial.addEventListener("cancel", (evento) => {
+      if (subiendo) evento.preventDefault();
+    });
+
+    formMaterial.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      intentoMaterial = true;
+
+      const { resultado, errores } = validarMaterial();
+      mostrarErrores(formMaterial, errores);
+      if (!resultado.success || Object.keys(errores).length > 0 || !eventoDelMaterial) {
+        formMaterial.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        return;
+      }
+
+      const archivo = campoArchivo.files![0];
+      const destino = eventoDelMaterial;
+
+      subiendo = true;
+      guardarMaterial.disabled = true;
+      guardarMaterial.textContent = "Subiendo…";
+      errorMaterial.classList.add("hidden");
+      progreso.classList.remove("hidden");
+      barra.style.width = "0%";
+
+      try {
+        // 1) Pedir la URL firmada
+        const { ruta, url } = await pedirJson<{ ruta: string; url: string }>("/admin/api/materiales/subida", {
+          method: "POST",
+          body: JSON.stringify({ eventoId: destino.id, nombreArchivo: archivo.name, tamano: archivo.size }),
+        });
+
+        // 2) Subir DIRECTO a Storage con progreso
+        await subirConProgreso(url, archivo, (avance) => {
+          barra.style.width = `${avance}%`;
+          porcentaje.textContent = `Subiendo… ${avance}%`;
+        });
+        porcentaje.textContent = "Guardando…";
+
+        // 3) Registrar el material
+        const material = await pedirJson<Material>("/admin/api/materiales", {
+          method: "POST",
+          body: JSON.stringify({ eventoId: destino.id, nombre: resultado.data.nombre, ruta }),
+        });
+
+        destino.materiales.push(material);
+        pintar();
+        dialogoMaterial.close();
+        mostrarAviso(`✓ «${material.nombre}» subido`);
+      } catch (error) {
+        errorMaterial.textContent = (error as Error).message;
+        errorMaterial.classList.remove("hidden");
+        progreso.classList.add("hidden");
+      } finally {
+        subiendo = false;
+        guardarMaterial.disabled = false;
+        guardarMaterial.textContent = "Subir";
+      }
+    });
+
+    async function eliminarMaterial(evento: Evento, material: Material) {
+      if (!confirm(`¿Eliminar el material «${material.nombre}»?\n\nNo se puede deshacer.`)) return;
+      try {
+        await pedirJson(`/admin/api/materiales/${material.id}`, { method: "DELETE" });
+        evento.materiales = evento.materiales.filter((m) => m.id !== material.id);
+        pintar();
+        mostrarAviso("Material eliminado");
+      } catch (error) {
+        alert((error as Error).message);
+      }
+    }
+
+    // ---------- Eventos de la página ----------
+    $<HTMLButtonElement>("abrir-evento").addEventListener("click", () => abrirEvento());
+    filtroDia.addEventListener("change", pintar);
+    document.querySelectorAll<HTMLButtonElement>("[data-cerrar]").forEach((boton) => {
+      boton.addEventListener("click", () => {
+        if (!subiendo) boton.closest("dialog")?.close();
+      });
+    });
+
+    cargar();
+  }
+</script>

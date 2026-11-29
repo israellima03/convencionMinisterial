@@ -1,0 +1,206 @@
+---
+import Layout from "./Layout.astro";
+
+interface Props {
+  titulo: string;
+}
+
+const { titulo } = Astro.props;
+const usuario = Astro.locals.usuario!; // el middleware garantiza que existe
+const rutaActual = Astro.url.pathname.replace(/\/$/, "") || "/admin";
+
+// Cada opción pide un permiso (null = todos la ven)
+const menu = [
+  { texto: "Inicio", href: "/admin", permiso: null },
+  { texto: "Expositores", href: "/admin/expositores", permiso: "expositores.gestionar" },
+  { texto: "Eventos y materiales", href: "/admin/eventos", permiso: "eventos.gestionar" },
+  { texto: "Informes", href: "/admin/informes", permiso: "informes.gestionar" },
+  { texto: "Usuarios", href: "/admin/usuarios", permiso: "usuarios.gestionar" },
+];
+
+const menuVisible = menu.filter(
+  (opcion) => opcion.permiso === null || usuario.permisos.includes(opcion.permiso),
+);
+
+// ¿En qué opción estoy? "/admin" exacto, o una ruta que empiece con la opción
+// (así "/admin/registrados/editar" también marca "Participantes")
+function estaActiva(href: string): boolean {
+  if (href === "/admin") return rutaActual === "/admin";
+  return rutaActual === href || rutaActual.startsWith(`${href}/`);
+}
+
+const opcionActual = menuVisible.find((opcion) => estaActiva(opcion.href));
+const nombreSeccion = opcionActual?.texto ?? titulo;
+---
+
+<Layout title={`${nombreSeccion} · Panel Administrativo`}>
+  <div class="min-h-screen bg-fondo lg:flex">
+
+    <!-- ===== BARRA SUPERIOR (solo celular) ===== -->
+    <header class="lg:hidden sticky top-0 z-30 flex h-16 items-center gap-3 bg-indigo-oscuro px-4 text-white shadow-md">
+      <!-- Hamburguesa a la IZQUIERDA -->
+      <button
+        type="button"
+        id="boton-panel"
+        aria-label="Abrir menú"
+        aria-expanded="false"
+        aria-controls="menu-panel"
+        class="h-11 w-11 shrink-0 grid place-items-center rounded-full bg-white/10 transition active:scale-95"
+      >
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+
+      <img src="/img/escudoidpo.png" alt="" class="h-9 w-auto" />
+      <div class="min-w-0">
+        <p class="text-[11px] uppercase tracking-widest text-white/50">Panel</p>
+        <p class="font-titulo font-bold truncate">{nombreSeccion}</p>
+      </div>
+    </header>
+
+    <!-- Fondo oscuro detrás del menú (solo celular) -->
+    <div
+      id="fondo-panel"
+      class="lg:hidden fixed inset-0 z-40 bg-black/50 opacity-0 pointer-events-none transition-opacity duration-300"
+      aria-hidden="true"
+    ></div>
+
+    <!-- ===== MENÚ LATERAL (columna) ===== -->
+    <!-- Celular: cajón que entra desde la izquierda · Computadora: siempre visible -->
+    <aside
+      id="menu-panel"
+      class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] -translate-x-full flex-col overflow-y-auto bg-indigo-oscuro text-white transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-64 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:shadow-none lg:transition-none"
+    >
+      <!-- Logo + botón cerrar (la X solo en celular) -->
+      <div class="flex items-center justify-between gap-3 p-5 border-b border-white/10">
+        <a href="/admin" class="flex items-center gap-3">
+          <img src="/img/escudoidpo.png" alt="" class="h-11 w-auto" />
+          <div>
+            <p class="font-titulo font-bold leading-tight">Panel</p>
+            <p class="text-xs text-white/60">44° Convención</p>
+          </div>
+        </a>
+        <button
+          type="button"
+          id="cerrar-panel"
+          aria-label="Cerrar menú"
+          class="lg:hidden h-10 w-10 grid place-items-center rounded-full bg-white/10 transition active:scale-95"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Opciones en columna -->
+      <nav class="flex flex-col gap-1 p-3" aria-label="Menú del panel">
+        {menuVisible.map((opcion) => (
+          <a
+            href={opcion.href}
+            aria-current={estaActiva(opcion.href) ? "page" : undefined}
+            class:list={[
+              "rounded-xl border-l-4 px-4 py-2.5 text-sm font-semibold transition",
+              estaActiva(opcion.href)
+                ? "border-oro bg-rojo text-white"
+                : "border-transparent text-white/75 hover:bg-white/10 hover:text-white",
+            ]}
+          >
+            {opcion.texto}
+          </a>
+        ))}
+      </nav>
+
+      <!-- Usuario y cerrar sesión (abajo) -->
+      <div class="mt-auto border-t border-white/10 p-5">
+        <p class="text-sm font-semibold">{usuario.nombre} {usuario.apellido}</p>
+        <p class="text-xs text-white/60 capitalize">{usuario.rol}</p>
+        <div class="mt-3 flex items-center gap-4">
+          <a href="/" class="text-sm text-white/70 hover:text-oro transition">Ver sitio</a>
+          <form method="post" action="/admin/salir">
+            <button class="text-sm text-white/70 hover:text-oro transition">Cerrar sesión</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===== CONTENIDO ===== -->
+    <main class="flex-1 min-w-0 p-6 md:p-10">
+      <!-- Migas de pan: dónde estoy -->
+      <p class="text-xs uppercase tracking-widest text-gray-400">
+        Panel <span class="mx-1">›</span>
+        <span class="text-rojo font-semibold">{nombreSeccion}</span>
+      </p>
+      <h1 class="mt-1 font-titulo font-black text-3xl text-indigo">{titulo}</h1>
+
+      <div class="mt-8">
+        <slot />
+      </div>
+
+      <footer class="mt-12 border-t border-gray-200 pt-5 text-center text-xs text-gray-400">
+        Página desarrollada por <strong class="font-semibold text-indigo">Contech cel. 68319277</strong>
+      </footer>
+    </main>
+  </div>
+</Layout>
+
+<script>
+  import { registrarCapa, alAbrir, alCerrar, soltarEntrada, vigilarDialogos } from "../lib/botonAtras";
+
+  const boton = document.getElementById("boton-panel");
+  const botonCerrar = document.getElementById("cerrar-panel");
+  const menu = document.getElementById("menu-panel");
+  const fondo = document.getElementById("fondo-panel");
+
+  const DURACION = 300; // milisegundos (igual que duration-300 del CSS)
+  const esCelular = () => window.matchMedia("(max-width: 1023px)").matches;
+
+  function cambiarMenu(abierto: boolean) {
+    // El menú entra (translate-x-0) o sale hacia la izquierda (-translate-x-full)
+    menu?.classList.toggle("-translate-x-full", !abierto);
+    menu?.classList.toggle("translate-x-0", abierto);
+    menu?.classList.toggle("shadow-2xl", abierto); // sombra solo cuando está abierto
+
+    // El fondo oscuro aparece y se puede tocar para cerrar
+    fondo?.classList.toggle("opacity-0", !abierto);
+    fondo?.classList.toggle("pointer-events-none", !abierto);
+
+    // Mientras está abierto, la página de atrás no se mueve
+    document.body.classList.toggle("overflow-hidden", abierto);
+    boton?.setAttribute("aria-expanded", String(abierto));
+
+    // Botón "Atrás" del celular
+    if (abierto) alAbrir();
+    else alCerrar();
+  }
+
+  // El menú lateral y todas las ventanas se cierran con "Atrás"
+  registrarCapa({
+    estaAbierta: () => boton?.getAttribute("aria-expanded") === "true",
+    cerrar: () => cambiarMenu(false),
+  });
+  vigilarDialogos();
+
+  boton?.addEventListener("click", () => cambiarMenu(true));
+  botonCerrar?.addEventListener("click", () => cambiarMenu(false));
+  fondo?.addEventListener("click", () => cambiarMenu(false));
+
+  // Al elegir una opción en el celular: primero se esconde a la izquierda, luego navega
+  menu?.querySelectorAll<HTMLAnchorElement>("nav a").forEach((enlace) => {
+    enlace.addEventListener("click", (evento) => {
+      if (!esCelular()) return; // en computadora navega normal
+      evento.preventDefault();
+      const habiaEntrada = soltarEntrada();
+      cambiarMenu(false);
+      setTimeout(() => {
+        // Reemplaza la entrada falsa del historial por la página nueva
+        if (habiaEntrada) window.location.replace(enlace.href);
+        else window.location.href = enlace.href;
+      }, DURACION);
+    });
+  });
+
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape") cambiarMenu(false);
+  });
+</script>

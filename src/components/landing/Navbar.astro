@@ -2,9 +2,12 @@
 import { enlaces } from "../../data/navegacion";
 ---
 
-<header class="absolute top-0 inset-x-0 z-50">
-  <!-- Menú de escritorio: se queda arriba, sobre la portada -->
-  <nav class="hidden lg:flex max-w-7xl mx-auto px-6 h-20 items-center justify-center">
+<!-- Computadora: barra FIJA arriba. Transparente sobre la portada y con fondo al bajar -->
+<header
+  id="barra-superior"
+  class="hidden lg:block fixed top-0 inset-x-0 z-50 transition-[background-color,box-shadow] duration-300"
+>
+  <nav class="flex max-w-7xl mx-auto px-6 h-20 items-center justify-center transition-[height] duration-300" data-alto>
     <ul class="flex items-center gap-8">
       {enlaces.map((enlace) => (
         <li>
@@ -17,6 +20,17 @@ import { enlaces } from "../../data/navegacion";
         </li>
       ))}
     </ul>
+
+    <!-- Botón Registro: lleva al panel -->
+    <a
+      href="/admin"
+      class="ml-8 inline-flex items-center gap-2 rounded-full bg-oro px-5 py-2 text-sm font-bold text-indigo shadow-lg shadow-oro/30 transition hover:bg-white hover:scale-105"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" />
+      </svg>
+      Registro
+    </a>
   </nav>
 </header>
 
@@ -58,10 +72,36 @@ import { enlaces } from "../../data/navegacion";
         </li>
       ))}
     </ul>
+
+    <!-- Botón Registro -->
+    <div class="mt-2 border-t border-gray-100 pt-2">
+      <a
+        href="/admin"
+        class="block rounded-xl bg-rojo px-4 py-2.5 text-center text-sm font-bold text-white transition hover:bg-rojo-oscuro"
+      >
+        Registro
+      </a>
+    </div>
   </nav>
 </div>
 
 <script>
+  // ---------- Computadora: la barra fija toma color al bajar ----------
+  const barra = document.getElementById("barra-superior");
+  const navBarra = barra?.querySelector("[data-alto]");
+
+  function actualizarBarra() {
+    const bajo = window.scrollY > 40;
+    barra?.classList.toggle("bg-indigo-oscuro/95", bajo);
+    barra?.classList.toggle("backdrop-blur-md", bajo);
+    barra?.classList.toggle("shadow-lg", bajo);
+    navBarra?.classList.toggle("h-20", !bajo);
+    navBarra?.classList.toggle("h-16", bajo);
+  }
+  actualizarBarra();
+  window.addEventListener("scroll", actualizarBarra, { passive: true });
+
+  // ---------- Celular: menú hamburguesa ----------
   const botonMenu = document.getElementById("boton-menu");
   const menu = document.getElementById("menu-movil");
   const iconoAbrir = botonMenu?.querySelector('[data-icono="abrir"]');
