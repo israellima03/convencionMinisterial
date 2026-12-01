@@ -303,9 +303,7 @@ const botonCerrar =
             </label>
           </div>
           <span data-error-de="credenciales" class={error}></span>
-          <p id="aviso-credencial" class="mt-2 hidden rounded-xl bg-amber-100 px-4 py-3 text-sm font-semibold text-amber-800" role="alert">
-            ⚠️ Al ser nuevo registro no tiene credencial. Preguntar al hermano Willy.
-          </p>
+          <p id="aviso-credencial" class="mt-2 hidden rounded-xl bg-amber-100 px-4 py-3 text-sm font-semibold text-amber-800" role="alert"></p>
         </fieldset>
       </div>
 
@@ -943,6 +941,7 @@ const botonCerrar =
         fijar("cargo", "sinCargo"); // lo más común
         fijar("credenciales", "no"); // un registro nuevo todavía no tiene credencial
       }
+      credencialOriginal = registrado?.credenciales ?? false;
       revisarCredencial();
       dialogoFormulario.showModal();
       // Después de mostrar la ventana (si está oculta, el carrusel no se puede deslizar)
@@ -950,9 +949,21 @@ const botonCerrar =
     }
 
     // Registro NUEVO + "Sí tiene credencial" → aviso para consultar
+    let credencialOriginal = false; // la que tenía en el sistema al abrir el formulario
+
+    // Avisos para consultar antes de cambiar la credencial:
+    // · registro NUEVO que marca "Sí"
+    // · alguien que YA tenía credencial en el sistema y le marcan "No"
     function revisarCredencial() {
       const credencial = (formulario.elements.namedItem("credenciales") as RadioNodeList).value;
-      avisoCredencial.classList.toggle("hidden", !(modo === "nuevo" && credencial === "si"));
+      let mensaje = "";
+      if (modo === "nuevo" && credencial === "si") {
+        mensaje = "⚠️ Al ser nuevo registro no tiene credencial. Preguntar al hermano Willy.";
+      } else if (modo !== "nuevo" && credencialOriginal && credencial === "no") {
+        mensaje = "⚠️ Esta persona ya tiene credencial. Preguntar al hermano Willy.";
+      }
+      avisoCredencial.textContent = mensaje;
+      avisoCredencial.classList.toggle("hidden", !mensaje);
     }
     formulario
       .querySelectorAll<HTMLInputElement>('input[name="credenciales"]')
