@@ -1,5 +1,5 @@
 import { z } from "astro/zod";
-import { CARGOS, DEPARTAMENTOS, GENEROS } from "./opciones";
+import { CARGOS, DENOMINATIVOS, DISTRITOS } from "./opciones";
 import { idYoutube } from "./formato";
 
 // Letras (con tildes, ü y ñ) y espacios. Nada de números ni símbolos.
@@ -16,17 +16,54 @@ function textoPersona(campo: "nombre" | "apellido") {
     .transform((valor) => valor.replace(/\s+/g, " ")); // "Juan   Carlos" → "Juan Carlos"
 }
 
-export const esquemaRegistrado = z.object({
-  nombre: textoPersona("nombre"),
-  apellido: textoPersona("apellido"),
-  genero: z.enum(GENEROS, { message: "Elige el género." }),
-  cargo: z.enum(CARGOS, { message: "Elige el cargo." }),
-  departamento: z.enum(DEPARTAMENTOS, { message: "Elige el departamento o región." }),
-  iglesia: z
+// ===================== REGISTRADOS (PADRÓN) =====================
+
+// Carnet: 5 a 10 números y, si tiene, un complemento (ej: 1234567-1A)
+const FORMATO_CARNET = /^\d{5,10}(-[0-9A-Z]{1,2})?$/;
+
+export const campoCarnet = z
+  .string()
+  .trim()
+  .toUpperCase() // "1234567-1a" → "1234567-1A"
+  .regex(FORMATO_CARNET, "El carnet debe tener de 5 a 10 números (con complemento así: 1234567-1A).");
+
+// Mismos límites que la base (BLOQUE O)
+export const NACIMIENTO_MIN = "1920-01-01";
+export const NACIMIENTO_MAX = "2010-12-31";
+
+// Distrito e iglesia: texto libre de 2 a 100
+function textoLugar(campo: "distrito" | "iglesia") {
+  const nombre = campo === "distrito" ? "el distrito" : "el nombre de la iglesia";
+  return z
     .string()
     .trim()
-    .min(2, "Escribe el nombre de la iglesia.")
-    .max(100, "El nombre de la iglesia no puede tener más de 100 caracteres."),
+    .min(2, `Escribe ${nombre}.`)
+    .max(100, `${campo === "distrito" ? "El distrito" : "El nombre de la iglesia"} no puede tener más de 100 caracteres.`)
+    .transform((valor) => valor.replace(/\s+/g, " "));
+}
+
+export const esquemaRegistrado = z.object({
+  carnet: campoCarnet,
+  nombre: textoPersona("nombre"),
+  apellido: textoPersona("apellido"),
+  denominativo: z.enum(DENOMINATIVOS, { message: "Elige el denominativo." }),
+  cargo: z.enum(CARGOS, { message: "Elige el cargo." }),
+  fechaNacimiento: z
+    .string({ message: "Elige la fecha de nacimiento." })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Elige la fecha de nacimiento.")
+    .refine(
+      (fecha) => fecha >= NACIMIENTO_MIN && fecha <= NACIMIENTO_MAX,
+      "La fecha de nacimiento debe estar entre 1920 y 2010.",
+    ),
+  credenciales: z
+    .enum(["si", "no"], { message: "Indica si tiene credenciales." })
+    .transform((valor) => valor === "si"), // "si" → true · "no" → false
+  departamentoId: z.coerce
+    .number({ message: "Elige el departamento o región." })
+    .int()
+    .positive("Elige el departamento o región."),
+  distrito: z.string({ message: "Elige el distrito." }).refine((valor) => DISTRITOS.includes(valor), "Elige el distrito."),
+  iglesia: textoLugar("iglesia"),
   telefono: z
     .string()
     .trim()
@@ -35,6 +72,10 @@ export const esquemaRegistrado = z.object({
     .transform((valor) => valor || null), // vacío → null
 });
 
+// Editar o confirmar: los mismos datos + "¿registrar su asistencia?"
+export const esquemaRegistradoEdicion = esquemaRegistrado.extend({
+  confirmar: z.boolean().default(false),
+});
 
 // ===================== EXPOSITORES =====================
 

@@ -14,6 +14,21 @@ export type Database = {
   }
   public: {
     Tables: {
+      departamentos: {
+        Row: {
+          id: number
+          nombre: string
+        }
+        Insert: {
+          id?: never
+          nombre: string
+        }
+        Update: {
+          id?: never
+          nombre?: string
+        }
+        Relationships: []
+      }
       eventos: {
         Row: {
           expositorId: string
@@ -202,41 +217,63 @@ export type Database = {
       registrados: {
         Row: {
           apellido: string
+          asistencia: boolean | null
           cargo: Database["public"]["Enums"]["cargoRegistrado"]
-          departamento: Database["public"]["Enums"]["departamento"]
-          fechaRegistro: string
-          genero: Database["public"]["Enums"]["genero"] | null
+          carnet: string
+          credenciales: boolean
+          denominativo: Database["public"]["Enums"]["denominativo"]
+          departamentoId: number
+          distrito: string
+          fechaNacimiento: string | null
+          fechaRegistro: string | null
           id: string
           iglesia: string
           nombre: string
-          registradoPor: string
+          registradoPor: string | null
           telefono: string | null
         }
         Insert: {
           apellido: string
-          cargo: Database["public"]["Enums"]["cargoRegistrado"]
-          departamento: Database["public"]["Enums"]["departamento"]
-          fechaRegistro?: string
-          genero?: Database["public"]["Enums"]["genero"] | null
+          asistencia?: boolean | null
+          cargo?: Database["public"]["Enums"]["cargoRegistrado"]
+          carnet: string
+          credenciales?: boolean
+          denominativo: Database["public"]["Enums"]["denominativo"]
+          departamentoId: number
+          distrito: string
+          fechaNacimiento?: string | null
+          fechaRegistro?: string | null
           id?: string
           iglesia: string
           nombre: string
-          registradoPor?: string
+          registradoPor?: string | null
           telefono?: string | null
         }
         Update: {
           apellido?: string
+          asistencia?: boolean | null
           cargo?: Database["public"]["Enums"]["cargoRegistrado"]
-          departamento?: Database["public"]["Enums"]["departamento"]
-          fechaRegistro?: string
-          genero?: Database["public"]["Enums"]["genero"] | null
+          carnet?: string
+          credenciales?: boolean
+          denominativo?: Database["public"]["Enums"]["denominativo"]
+          departamentoId?: number
+          distrito?: string
+          fechaNacimiento?: string | null
+          fechaRegistro?: string | null
           id?: string
           iglesia?: string
           nombre?: string
-          registradoPor?: string
+          registradoPor?: string | null
           telefono?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "registrados_departamentoId_fkey"
+            columns: ["departamentoId"]
+            isOneToOne: false
+            referencedRelation: "departamentos"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "registrados_registradoPor_fkey"
             columns: ["registradoPor"]
@@ -344,19 +381,11 @@ export type Database = {
     }
     Enums: {
       cargoRegistrado:
-        | "pastor"
         | "supervisorDistrital"
         | "supervisorDepartamental"
-        | "obispo"
-      departamento:
-        | "laPaz"
-        | "cochabamba"
-        | "oruro"
-        | "potosi"
-        | "regionSur"
-        | "regionOriente"
+        | "sinCargo"
+      denominativo: "pastor" | "pastora" | "obispo"
       fuenteVideo: "youtube" | "archivo"
-      genero: "masculino" | "femenino"
       tipoArchivo: "pdf" | "ppt" | "doc" | "imagen" | "video" | "otro"
     }
     CompositeTypes: {
@@ -486,21 +515,12 @@ export const Constants = {
   public: {
     Enums: {
       cargoRegistrado: [
-        "pastor",
         "supervisorDistrital",
         "supervisorDepartamental",
-        "obispo",
+        "sinCargo",
       ],
-      departamento: [
-        "laPaz",
-        "cochabamba",
-        "oruro",
-        "potosi",
-        "regionSur",
-        "regionOriente",
-      ],
+      denominativo: ["pastor", "pastora", "obispo"],
       fuenteVideo: ["youtube", "archivo"],
-      genero: ["masculino", "femenino"],
       tipoArchivo: ["pdf", "ppt", "doc", "imagen", "video", "otro"],
     },
   },
