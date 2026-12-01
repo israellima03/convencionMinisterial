@@ -219,15 +219,15 @@ export type Database = {
           apellido: string
           asistencia: boolean | null
           cargo: Database["public"]["Enums"]["cargoRegistrado"]
-          carnet: string
+          carnet: string | null
           credenciales: boolean
           denominativo: Database["public"]["Enums"]["denominativo"]
           departamentoId: number
-          distrito: string
+          distrito: string | null
           fechaNacimiento: string | null
           fechaRegistro: string | null
           id: string
-          iglesia: string
+          iglesia: string | null
           nombre: string
           registradoPor: string | null
           telefono: string | null
@@ -236,15 +236,15 @@ export type Database = {
           apellido: string
           asistencia?: boolean | null
           cargo?: Database["public"]["Enums"]["cargoRegistrado"]
-          carnet: string
+          carnet?: string | null
           credenciales?: boolean
           denominativo: Database["public"]["Enums"]["denominativo"]
           departamentoId: number
-          distrito: string
+          distrito?: string | null
           fechaNacimiento?: string | null
           fechaRegistro?: string | null
           id?: string
-          iglesia: string
+          iglesia?: string | null
           nombre: string
           registradoPor?: string | null
           telefono?: string | null
@@ -253,15 +253,15 @@ export type Database = {
           apellido?: string
           asistencia?: boolean | null
           cargo?: Database["public"]["Enums"]["cargoRegistrado"]
-          carnet?: string
+          carnet?: string | null
           credenciales?: boolean
           denominativo?: Database["public"]["Enums"]["denominativo"]
           departamentoId?: number
-          distrito?: string
+          distrito?: string | null
           fechaNacimiento?: string | null
           fechaRegistro?: string | null
           id?: string
-          iglesia?: string
+          iglesia?: string | null
           nombre?: string
           registradoPor?: string | null
           telefono?: string | null
@@ -383,6 +383,7 @@ export type Database = {
       cargoRegistrado:
         | "supervisorDistrital"
         | "supervisorDepartamental"
+        | "pastorIglesiaLocal"
         | "sinCargo"
       denominativo: "pastor" | "pastora" | "obispo"
       fuenteVideo: "youtube" | "archivo"
@@ -517,6 +518,7 @@ export const Constants = {
       cargoRegistrado: [
         "supervisorDistrital",
         "supervisorDepartamental",
+        "pastorIglesiaLocal",
         "sinCargo",
       ],
       denominativo: ["pastor", "pastora", "obispo"],

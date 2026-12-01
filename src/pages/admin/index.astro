@@ -19,9 +19,6 @@ const etiqueta = "block text-sm font-semibold text-gray-700";
 const error = "mt-1 hidden text-xs font-normal text-rojo";
 const filtro =
   "w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-rojo";
-// Cada columna del carrusel de la fecha
-const rueda =
-  "relative z-10 h-[120px] snap-y snap-mandatory overflow-y-auto rounded-lg py-10 text-center outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-rojo/30 [&::-webkit-scrollbar]:hidden";
 const botonCerrar =
   "absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-rojo";
 ---
@@ -250,17 +247,15 @@ const botonCerrar =
           <span data-error-de="apellido" class={error}></span>
         </label>
 
-        <!-- Fecha de nacimiento: 3 carruseles (día · mes · año) -->
+        <!-- Fecha de nacimiento: 3 combos (día · mes · año) -->
         <fieldset class="sm:col-span-2">
           <legend class={etiqueta}>
             Fecha de nacimiento <span id="edad-calculada" class="ml-1 text-indigo"></span>
           </legend>
-          <div id="caja-fecha" class="relative mt-2 grid grid-cols-[1fr_1.6fr_1.2fr] gap-2 rounded-xl border border-gray-300 bg-white p-2">
-            <!-- Franja que marca lo elegido -->
-            <div class="pointer-events-none absolute inset-x-2 top-1/2 h-10 -translate-y-1/2 rounded-lg bg-rojo/10" aria-hidden="true"></div>
-            <div data-rueda="dia" tabindex="0" role="listbox" aria-label="Día" class={rueda}></div>
-            <div data-rueda="mes" tabindex="0" role="listbox" aria-label="Mes" class={rueda}></div>
-            <div data-rueda="anio" tabindex="0" role="listbox" aria-label="Año" class={rueda}></div>
+          <div class="grid grid-cols-[1fr_1.6fr_1.2fr] gap-2">
+            <select data-fecha="dia" aria-label="Día" class={campo}></select>
+            <select data-fecha="mes" aria-label="Mes" class={campo}></select>
+            <select data-fecha="anio" aria-label="Año" class={campo}></select>
           </div>
           <input type="hidden" name="fechaNacimiento" />
           <span data-error-de="fechaNacimiento" class={error}></span>
@@ -288,7 +283,7 @@ const botonCerrar =
           <span data-error-de="distrito" class={error}></span>
         </label>
 
-        <label class={etiqueta}>Iglesia
+        <label class={etiqueta}>Iglesia <span class="font-normal text-gray-400">(opcional)</span>
           <input name="iglesia" maxlength="100" class={campo} />
           <span data-error-de="iglesia" class={error}></span>
         </label>
@@ -308,6 +303,9 @@ const botonCerrar =
             </label>
           </div>
           <span data-error-de="credenciales" class={error}></span>
+          <p id="aviso-credencial" class="mt-2 hidden rounded-xl bg-amber-100 px-4 py-3 text-sm font-semibold text-amber-800" role="alert">
+            ⚠️ Al ser nuevo registro no tiene credencial. Preguntar al hermano Willy.
+          </p>
         </fieldset>
       </div>
 
@@ -836,7 +834,13 @@ const botonCerrar =
     // ---------- 6. Formulario: nuevo, confirmar o editar ----------
     const campoTelefono = formulario.elements.namedItem("telefono") as HTMLInputElement;
     const campoNacimiento = formulario.elements.namedItem("fechaNacimiento") as HTMLInputElement; // oculto
-    const cajaFecha = $<HTMLDivElement>("caja-fecha");
+    const selectDia = formulario.querySelector<HTMLSelectElement>('[data-fecha="dia"]')!;
+    const selectMes = formulario.querySelector<HTMLSelectElement>('[data-fecha="mes"]')!;
+    const selectAnio = formulario.querySelector<HTMLSelectElement>('[data-fecha="anio"]')!;
+    const avisoCredencial = $<HTMLParagraphElement>("aviso-credencial");
+    // Borde rojo en los 3 combos de la fecha cuando hay error
+    const marcarFecha = (conError: boolean) =>
+      [selectDia, selectMes, selectAnio].forEach((s) => s.classList.toggle("border-rojo", conError));
     limpiarCarnet(formulario.elements.namedItem("carnet") as HTMLInputElement);
 
     // Teléfono: borra todo lo que no sea número mientras escribe
@@ -849,125 +853,46 @@ const botonCerrar =
       edadCalculada.textContent = campoNacimiento.value ? `→ ${textoEdad(campoNacimiento.value)}` : "";
     };
 
-    // ---------- Carrusel de la fecha (día · mes · año) ----------
-    const ALTO_OPCION = 40; // px: igual que h-10 de cada opción
-    type Opcion = { valor: string; texto: string };
-
-    // Una "rueda": lista que se desliza y se detiene en una opción (scroll-snap)
-    function crearRueda(contenedor: HTMLElement, opciones: Opcion[], alCambiar: () => void) {
-      let indice = 0;
-      let espera: number | undefined;
-
-      contenedor.replaceChildren(
-        ...opciones.map((opcion, i) => {
-          const item = document.createElement("div");
-          item.className = "flex h-10 snap-center items-center justify-center text-gray-400 transition";
-          item.textContent = opcion.texto;
-          item.setAttribute("role", "option");
-          item.addEventListener("click", () => irA(i, true)); // tocar una opción la centra
-          return item;
-        }),
-      );
-
-      // Resalta la opción del centro
-      function marcar() {
-        [...contenedor.children].forEach((item, i) => {
-          item.classList.toggle("text-gray-400", i !== indice);
-          item.classList.toggle("font-bold", i === indice);
-          item.classList.toggle("text-indigo", i === indice);
-          item.setAttribute("aria-selected", String(i === indice));
-        });
-      }
-
-      function irA(i: number, suave = false) {
-        indice = Math.max(0, Math.min(opciones.length - 1, i));
-        contenedor.scrollTo({ top: indice * ALTO_OPCION, behavior: suave ? "smooth" : "instant" });
-        marcar();
-        alCambiar();
-      }
-
-      // Al terminar de deslizar: ¿qué opción quedó en el centro?
-      contenedor.addEventListener("scroll", () => {
-        clearTimeout(espera);
-        espera = window.setTimeout(() => {
-          const nuevo = Math.round(contenedor.scrollTop / ALTO_OPCION);
-          if (nuevo !== indice) {
-            indice = nuevo;
-            marcar();
-            alCambiar();
-          }
-        }, 120);
-      });
-
-      // Con teclado: flechas arriba / abajo
-      contenedor.addEventListener("keydown", (evento) => {
-        if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
-          evento.preventDefault();
-          irA(indice + (evento.key === "ArrowDown" ? 1 : -1), true);
-        }
-      });
-
-      marcar();
-      return {
-        valor: () => opciones[indice].valor,
-        poner: (valor: string) => irA(Math.max(0, opciones.findIndex((o) => o.valor === valor))),
-      };
-    }
-
+    // ---------- Fecha de nacimiento: 3 combos (día · mes · año) ----------
     const dosDigitos = (n: number) => String(n).padStart(2, "0");
     const anioMax = Number(NACIMIENTO_MAX.slice(0, 4));
     const anioMin = Number(NACIMIENTO_MIN.slice(0, 4));
     const diasDelMes = (anio: number, mes: number) => new Date(anio, mes, 0).getDate(); // día 0 del mes siguiente
 
-    let armandoFecha = false; // mientras ponemos una fecha a mano, no recalcular
+    selectDia.replaceChildren(
+      new Option("Día", ""),
+      ...Array.from({ length: 31 }, (_, i) => new Option(String(i + 1), dosDigitos(i + 1))),
+    );
+    selectMes.replaceChildren(new Option("Mes", ""), ...MESES.map((mes, i) => new Option(mes, dosDigitos(i + 1))));
+    selectAnio.replaceChildren(
+      new Option("Año", ""),
+      ...Array.from({ length: anioMax - anioMin + 1 }, (_, i) => new Option(String(anioMax - i), String(anioMax - i))),
+    );
+
+    // Arma "AAAA-MM-DD" en el campo oculto cuando están los 3
     function alCambiarFecha() {
-      if (armandoFecha) return;
-      const [dia, mes, anio] = [ruedaDia.valor(), ruedaMes.valor(), ruedaAnio.valor()];
-      let fecha = "";
-      if (dia && mes && anio) {
-        // 31 de febrero → 28 (o 29): se ajusta al último día del mes
-        const maximo = diasDelMes(Number(anio), Number(mes));
-        if (Number(dia) > maximo) {
-          ruedaDia.poner(dosDigitos(maximo));
-          return; // poner() vuelve a llamar a esta función
-        }
-        fecha = `${anio}-${mes}-${dia}`;
-      }
-      campoNacimiento.value = fecha;
+      const [mes, anio] = [selectMes.value, selectAnio.value];
+      // Febrero, abril…: los días que no existen se deshabilitan (31 de febrero → 28 o 29)
+      const maximo = mes ? diasDelMes(Number(anio) || 2000, Number(mes)) : 31; // 2000 fue bisiesto
+      [...selectDia.options].forEach((opcion, i) => {
+        if (i > 0) opcion.disabled = i > maximo;
+      });
+      if (Number(selectDia.value) > maximo) selectDia.value = dosDigitos(maximo);
+
+      const dia = selectDia.value;
+      campoNacimiento.value = dia && mes && anio ? `${anio}-${mes}-${dia}` : "";
       mostrarEdad();
-      formulario.dispatchEvent(new Event("input")); // para la validación en vivo
     }
+    // "input" corre ANTES que la validación en vivo del formulario
+    [selectDia, selectMes, selectAnio].forEach((s) => s.addEventListener("input", alCambiarFecha));
 
-    const rueda = (nombre: string) => formulario.querySelector<HTMLElement>(`[data-rueda="${nombre}"]`)!;
-    const ruedaDia = crearRueda(
-      rueda("dia"),
-      [{ valor: "", texto: "Día" }, ...Array.from({ length: 31 }, (_, i) => ({ valor: dosDigitos(i + 1), texto: String(i + 1) }))],
-      alCambiarFecha,
-    );
-    const ruedaMes = crearRueda(
-      rueda("mes"),
-      [{ valor: "", texto: "Mes" }, ...MESES.map((mes, i) => ({ valor: dosDigitos(i + 1), texto: mes }))],
-      alCambiarFecha,
-    );
-    const ruedaAnio = crearRueda(
-      rueda("anio"),
-      [
-        { valor: "", texto: "Año" },
-        ...Array.from({ length: anioMax - anioMin + 1 }, (_, i) => ({ valor: String(anioMax - i), texto: String(anioMax - i) })),
-      ],
-      alCambiarFecha,
-    );
-
-    /** Pone una fecha "AAAA-MM-DD" en los 3 carruseles (o los deja en blanco) */
+    /** Pone una fecha "AAAA-MM-DD" en los 3 combos (o los deja en blanco) */
     function ponerFecha(fecha: string) {
       const [anio = "", mes = "", dia = ""] = fecha ? fecha.split("-") : [];
-      armandoFecha = true;
-      ruedaAnio.poner(anio);
-      ruedaMes.poner(mes);
-      ruedaDia.poner(dia);
-      armandoFecha = false;
-      campoNacimiento.value = fecha;
-      mostrarEdad();
+      selectAnio.value = anio;
+      selectMes.value = mes;
+      selectDia.value = dia;
+      alCambiarFecha();
     }
 
     const leerFormulario = () => Object.fromEntries(new FormData(formulario)) as Record<string, string>;
@@ -978,7 +903,7 @@ const botonCerrar =
       const resultado = esquemaRegistrado.safeParse(leerFormulario());
       const errores: Record<string, string> = resultado.success ? {} : erroresPorCampo(resultado.error.issues);
       mostrarErrores(formulario, errores);
-      cajaFecha.classList.toggle("border-rojo", Boolean(errores.fechaNacimiento));
+      marcarFecha(Boolean(errores.fechaNacimiento));
     });
 
     function fijar(nombre: string, valor: string) {
@@ -995,7 +920,7 @@ const botonCerrar =
     function abrirFormulario(nuevoModo: Modo, registrado?: Registrado, carnet = "") {
       formulario.reset();
       mostrarErrores(formulario, {});
-      cajaFecha.classList.remove("border-rojo");
+      marcarFecha(false);
       intentoEnviar = false;
       modo = nuevoModo;
       idEditando = registrado?.id ?? null;
@@ -1016,11 +941,22 @@ const botonCerrar =
       } else {
         fijar("carnet", carnet);
         fijar("cargo", "sinCargo"); // lo más común
+        fijar("credenciales", "no"); // un registro nuevo todavía no tiene credencial
       }
+      revisarCredencial();
       dialogoFormulario.showModal();
       // Después de mostrar la ventana (si está oculta, el carrusel no se puede deslizar)
       ponerFecha(registrado?.fechaNacimiento ?? "");
     }
+
+    // Registro NUEVO + "Sí tiene credencial" → aviso para consultar
+    function revisarCredencial() {
+      const credencial = (formulario.elements.namedItem("credenciales") as RadioNodeList).value;
+      avisoCredencial.classList.toggle("hidden", !(modo === "nuevo" && credencial === "si"));
+    }
+    formulario
+      .querySelectorAll<HTMLInputElement>('input[name="credenciales"]')
+      .forEach((radio) => radio.addEventListener("change", revisarCredencial));
 
     // "+ Registrar nuevo": pastor que no está en la lista (sin buscar primero)
     document.getElementById("abrir-nuevo")?.addEventListener("click", () => {
@@ -1053,7 +989,7 @@ const botonCerrar =
       }
 
       mostrarErrores(formulario, errores);
-      cajaFecha.classList.toggle("border-rojo", Boolean(errores.fechaNacimiento));
+      marcarFecha(Boolean(errores.fechaNacimiento));
       if (!resultado.success || Object.keys(errores).length > 0) {
         formulario.querySelector<HTMLElement>('[aria-invalid="true"]:not([type="hidden"])')?.focus();
         return; // hay errores: NO pasa a confirmar
@@ -1069,7 +1005,7 @@ const botonCerrar =
         ["Nacimiento", `${formatearNacimiento(d.fechaNacimiento)} (${textoEdad(d.fechaNacimiento)})`],
         ["Departamento", nombreDepto(d.departamentoId)],
         ["Distrito", d.distrito],
-        ["Iglesia", d.iglesia],
+        ["Iglesia", d.iglesia ?? "—"],
         ["Teléfono", d.telefono ?? "—"],
         ["Credenciales", d.credenciales ? "Sí" : "No"],
       ];

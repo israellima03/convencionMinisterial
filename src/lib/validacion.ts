@@ -31,16 +31,14 @@ export const campoCarnet = z
 export const NACIMIENTO_MIN = "1920-01-01";
 export const NACIMIENTO_MAX = "2010-12-31";
 
-// Distrito e iglesia: texto libre de 2 a 100
-function textoLugar(campo: "distrito" | "iglesia") {
-  const nombre = campo === "distrito" ? "el distrito" : "el nombre de la iglesia";
-  return z
-    .string()
-    .trim()
-    .min(2, `Escribe ${nombre}.`)
-    .max(100, `${campo === "distrito" ? "El distrito" : "El nombre de la iglesia"} no puede tener más de 100 caracteres.`)
-    .transform((valor) => valor.replace(/\s+/g, " "));
-}
+// Iglesia: OPCIONAL. Si la escriben, de 2 a 100 caracteres
+const campoIglesia = z
+  .string()
+  .trim()
+  .max(100, "El nombre de la iglesia no puede tener más de 100 caracteres.")
+  .refine((valor) => valor === "" || valor.length >= 2, "El nombre de la iglesia debe tener al menos 2 caracteres.")
+  .optional()
+  .transform((valor) => (valor ? valor.replace(/\s+/g, " ") : null)); // vacío → null
 
 export const esquemaRegistrado = z.object({
   carnet: campoCarnet,
@@ -63,7 +61,7 @@ export const esquemaRegistrado = z.object({
     .int()
     .positive("Elige el departamento o región."),
   distrito: z.string({ message: "Elige el distrito." }).refine((valor) => DISTRITOS.includes(valor), "Elige el distrito."),
-  iglesia: textoLugar("iglesia"),
+  iglesia: campoIglesia,
   telefono: z
     .string()
     .trim()

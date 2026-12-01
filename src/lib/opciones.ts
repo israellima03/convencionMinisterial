@@ -10,6 +10,7 @@ export const DENOMINATIVOS = Constants.public.Enums.denominativo;
 export const nombreCargo: Record<Enums["cargoRegistrado"], string> = {
   supervisorDistrital: "Supervisor Distrital",
   supervisorDepartamental: "Supervisor Departamental",
+  pastorIglesiaLocal: "Pastor Iglesia Local",
   sinCargo: "Sin cargo",
 };
 
