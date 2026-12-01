@@ -1,7 +1,32 @@
 ---
 import SectionHeader from "../ui/SectionHeader.astro";
 import IconoEje from "../ui/IconoEje.astro";
-import { ejes } from "../../data/ejes";
+import { ejes, type Eje } from "../../data/ejes";
+
+// Colores de cada eje (como en las láminas). Clases completas para que Tailwind las encuentre.
+const colores: Record<Eje["color"], { panel: string; numero: string; lema: string; vineta: string; borde: string }> = {
+  rojo: {
+    panel: "bg-rojo text-white",
+    numero: "bg-white text-rojo",
+    lema: "text-oro",
+    vineta: "bg-rojo",
+    borde: "border-white/25",
+  },
+  oro: {
+    panel: "bg-oro text-indigo",
+    numero: "bg-indigo text-oro",
+    lema: "text-rojo",
+    vineta: "bg-indigo",
+    borde: "border-indigo/20",
+  },
+  azul: {
+    panel: "bg-azul-profundo text-white",
+    numero: "bg-white text-azul-profundo",
+    lema: "text-oro",
+    vineta: "bg-azul",
+    borde: "border-white/25",
+  },
+};
 ---
 
 <section id="ejes" class="py-16 md:py-20 px-6 bg-fondo">
@@ -11,19 +36,57 @@ import { ejes } from "../../data/ejes";
     subtitulo="Las prioridades que impulsan a la Iglesia de Dios de la Profecía en Bolivia."
   />
 
-  <div class="max-w-5xl mx-auto grid gap-8 md:grid-cols-3">
-    {ejes.map((eje, indice) => (
-      <article class="group text-center rounded-3xl border border-gray-200 bg-white p-8 transition hover:-translate-y-1 hover:shadow-xl hover:border-rojo/30">
-        <div class="mx-auto h-16 w-16 rounded-2xl bg-rojo/10 text-rojo grid place-items-center transition group-hover:bg-rojo group-hover:text-white">
-          <IconoEje nombre={eje.icono} class="h-8 w-8" />
-        </div>
+  <div class="max-w-6xl mx-auto space-y-6">
+    {ejes.map((eje, indice) => {
+      const c = colores[eje.color];
+      return (
+        <article class="overflow-hidden rounded-3xl bg-white shadow-sm md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <!-- Panel de color: número, nombre, lema y versículo -->
+          <div class:list={["relative flex flex-col p-6 md:p-8", c.panel]}>
+            <IconoEje nombre={eje.icono} class="absolute right-5 top-5 h-14 w-14 opacity-15" />
 
-        <p class="font-condensada text-xs tracking-[0.3em] text-gray-400 mt-6">
-          EJE {indice + 1}
-        </p>
-        <h3 class="font-titulo font-black text-2xl text-indigo mt-1">{eje.nombre}</h3>
-        <p class="text-gray-600 mt-4 leading-relaxed">{eje.descripcion}</p>
-      </article>
-    ))}
+            <div class="flex items-center gap-2">
+              <span class="font-display text-3xl md:text-4xl tracking-wide">EJE</span>
+              <span class:list={["grid h-9 w-9 md:h-10 md:w-10 place-items-center rounded-full font-display text-xl md:text-2xl", c.numero]}>
+                {indice + 1}
+              </span>
+            </div>
+            <h3 class="mt-1 font-titulo font-black text-2xl md:text-3xl uppercase leading-tight">{eje.nombre}</h3>
+            <p class:list={["mt-1 font-condensada text-xl md:text-2xl font-semibold leading-tight", c.lema]}>
+              “{eje.lema}”
+            </p>
+
+            <blockquote class:list={["mt-5 border-t pt-4 md:mt-auto", c.borde]}>
+              <p class="font-versiculo italic leading-relaxed">«{eje.versiculo.texto}»</p>
+              <footer class="mt-1 text-sm font-semibold opacity-80">— {eje.versiculo.cita}</footer>
+            </blockquote>
+          </div>
+
+          <!-- Contenido (resumido) -->
+          <div class="p-6 md:p-8 text-[15px] text-gray-700 leading-relaxed">
+            <p>{eje.introduccion}</p>
+
+            <h4 class="mt-4 font-titulo font-black text-lg text-indigo">¿Cómo lo llevaremos a la práctica?</h4>
+            <ul class="mt-2 space-y-2">
+              {eje.practica.map((punto) => (
+                <li class="flex gap-3">
+                  <span class:list={["mt-2 h-2 w-2 shrink-0 rounded-full", c.vineta]} aria-hidden="true"></span>
+                  <p>
+                    <strong class="text-gray-900">{punto.titulo}:</strong> {punto.texto}
+                  </p>
+                </li>
+              ))}
+            </ul>
+
+            {eje.cierre && (
+              <p class="mt-4 rounded-2xl bg-fondo px-4 py-3 text-gray-800">
+                {eje.cierre.antes}
+                <strong class="font-semibold italic text-indigo">{eje.cierre.destacado}</strong>
+              </p>
+            )}
+          </div>
+        </article>
+      );
+    })}
   </div>
 </section>
