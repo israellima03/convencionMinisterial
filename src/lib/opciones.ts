@@ -4,31 +4,29 @@ type Enums = Database["public"]["Enums"];
 
 // Listas de valores (salen de la base de datos)
 export const CARGOS = Constants.public.Enums.cargoRegistrado;
-export const DEPARTAMENTOS = Constants.public.Enums.departamento;
-export const GENEROS = Constants.public.Enums.genero;
+export const DENOMINATIVOS = Constants.public.Enums.denominativo;
 
 // Cómo se muestra cada valor en pantalla
 export const nombreCargo: Record<Enums["cargoRegistrado"], string> = {
-  pastor: "Pastor",
   supervisorDistrital: "Supervisor Distrital",
   supervisorDepartamental: "Supervisor Departamental",
+  sinCargo: "Sin cargo",
+};
+
+export const nombreDenominativo: Record<Enums["denominativo"], string> = {
+  pastor: "Pastor",
+  pastora: "Pastora",
   obispo: "Obispo",
 };
 
-export const nombreDepartamento: Record<Enums["departamento"], string> = {
-  laPaz: "La Paz",
-  cochabamba: "Cochabamba",
-  oruro: "Oruro",
-  potosi: "Potosí",
-  regionSur: "Región del Sur",
-  regionOriente: "Región del Oriente",
-};
+// Distrito 1 … Distrito 21 (para el combo)
+export const DISTRITOS = Array.from({ length: 21 }, (_, i) => `Distrito ${i + 1}`);
 
-export const nombreGenero: Record<Enums["genero"], string> = {
-  masculino: "Masculino",
-  femenino: "Femenino",
-};
-
+// Para el carrusel de la fecha de nacimiento
+export const MESES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+];
 // Sugerencias para el campo "Ministerio" de los informes (del programa oficial)
 export const MINISTERIOS_SUGERIDOS = [
   "Caballeros y Familia",

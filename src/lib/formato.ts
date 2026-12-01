@@ -60,3 +60,25 @@ export function idYoutube(url: string): string | null {
     return null; // no era una URL válida
   }
 }
+
+
+/** "1974-05-20" → "20/05/1974" (o "—" si no hay fecha) */
+export function formatearNacimiento(fecha: string | null): string {
+  if (!fecha) return "—";
+  const [anio, mes, dia] = fecha.split("-");
+  return `${dia}/${mes}/${anio}`;
+}
+
+/** Edad en años cumplidos a partir de "AAAA-MM-DD" (o null si no hay fecha) */
+export function calcularEdad(fechaNacimiento: string | null, hoy = new Date()): number | null {
+  if (!fechaNacimiento) return null;
+  const [anio, mes, dia] = fechaNacimiento.split("-").map(Number);
+
+  let edad = hoy.getFullYear() - anio;
+  // Si este año todavía no llegó su cumpleaños, le falta 1
+  const yaCumplio =
+    hoy.getMonth() + 1 > mes || (hoy.getMonth() + 1 === mes && hoy.getDate() >= dia);
+  if (!yaCumplio) edad--;
+
+  return edad;
+}
